@@ -303,14 +303,14 @@ test("지우려는 파일이 이미 없으면(404) 지운 것으로 본다", asy
 // ── 서비스워커: 연구 코드·설정은 네트워크 우선 (Codex 4차 P1 — 캐시된 옛 research.js 가 새 화면과 섞임 · 설정이 늦게 퍼짐) ──
 import { readFileSync } from "node:fs";
 function loadSw({ cached = {}, netFail = false } = {}) {
-  const handlers = {}, fetched = [];
+  const handlers = {}, fetched = [], opened = [];   // opened: caches.open() 에 넘어온 이름 — 어느 캐시를 읽는지 검사하려고 (Sourcery)
   const self_ = { location: { origin: "https://app.test" }, addEventListener: (t, f) => { handlers[t] = f; }, skipWaiting() {}, clients: { claim() {} } };
-  const caches_ = { open: async () => ({ match: async req => (cached[typeof req === "string" ? req : new URL(req.url).pathname] ? { from: "cache" } : undefined), put: async () => {}, addAll: async () => {}, add: async () => {} }),
+  const caches_ = { open: async name => (opened.push(name), { match: async req => (cached[typeof req === "string" ? req : new URL(req.url).pathname] ? { from: "cache" } : undefined), put: async () => {}, addAll: async () => {}, add: async () => {} }),
     keys: async () => [], delete: async () => true };
   const fetch_ = async (req, init) => { fetched.push({ url: typeof req === "string" ? req : req.url, init }); if (netFail) throw new Error("offline"); return { from: "network", ok: true, clone() { return this; } }; };
   new Function("self", "caches", "fetch", "clients", readFileSync(new URL("../sw.js", import.meta.url), "utf8"))(self_, caches_, fetch_, self_.clients);
   const run = async (path, extra = {}) => { let p; handlers.fetch({ request: { method: "GET", url: "https://app.test" + path, mode: "no-cors", ...extra }, respondWith: x => { p = x; } }); return { res: p ? await p : null, handled: !!p }; };
-  return { run, fetched, src: readFileSync(new URL("../sw.js", import.meta.url), "utf8") };
+  return { run, fetched, opened, src: readFileSync(new URL("../sw.js", import.meta.url), "utf8") };
 }
 
 test("서비스워커: research.js · research-config.js 는 캐시에 옛것이 있어도 네트워크에서 새로 확인한다", async () => {
@@ -345,6 +345,7 @@ test("서비스워커: 다른 정적 자산은 그대로 캐시 우선이고, �
   const sw = loadSw({ cached: { "/vendor/qrcodejs-1.0.0.min.js": 1 } });
   const { res } = await sw.run("/vendor/qrcodejs-1.0.0.min.js"); assert.equal(res.from, "cache"); assert.equal(sw.fetched.length, 0, "캐시에 있으면 네트워크를 부르지 않음");
   assert.match(sw.src, /const CACHE="nonalcohol-v24"/);
+  assert.ok(sw.opened.length > 0 && sw.opened.every(n => n === "nonalcohol-v24"), "정적 자산을 읽을 때 v24 캐시만 연다: " + sw.opened.join(","));
 });
 
 // ── 올리는 중에 또 바뀐 기록은 빠지지 않는다 (Codex P2) ───────────────────────────────────────
