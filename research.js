@@ -329,6 +329,7 @@
     var n = readState(), a = pendingPhotos().filter(function (x) { return x !== id; });
     if (add) a.push(id); n.photoPending = a.slice(-200); writeState(n);
   }
+  function dropPending(id) { markPending(id, false); }   // 이 기기에서 지워진 사진은 다시 보낼 것이 없다 — 남겨 두면 뒤의 사진이 계속 밀린다
   /* m: { id, t, code } · blob: 화면이 만든 320px JPEG. 보내지 못하면 다음에 다시 보내도록 id 를 남긴다 */
   function sendPhoto(m, blob) {
     if (!m || !PID_ID.test(String(m.id))) return Promise.resolve({ ok: false, why: "bad_id" });
@@ -477,7 +478,7 @@
     try { if (consented() && readState().sig !== sigOf(getSt())) touch(); } catch (e) {}
   }
 
-  return { config: config, state: readState, consented: consented, photoConsented: photoConsented, setPhotos: setPhotos, sendPhoto: sendPhoto, pendingPhotos: pendingPhotos, init: init, touch: touch, sync: sync, enable: enable, disable: disable, reset: reset, deleteRemote: deleteRemote,
+  return { config: config, state: readState, consented: consented, photoConsented: photoConsented, setPhotos: setPhotos, sendPhoto: sendPhoto, pendingPhotos: pendingPhotos, dropPending: dropPending, init: init, touch: touch, sync: sync, enable: enable, disable: disable, reset: reset, deleteRemote: deleteRemote,
     buildSheets: buildSheets, buildRecords: buildRecords, buildDaily: buildDaily, buildCodebook: buildCodebook, toXlsx: toXlsx, newPid: newPid,
     CODEBOOK_VERSION: CODEBOOK_VERSION, _crc32: crc32, _sigOf: sigOf };
 });
