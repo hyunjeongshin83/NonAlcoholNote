@@ -455,6 +455,7 @@
     var id = readState().fileId; if (!id) return Promise.resolve({ ok: true });
     if (config().lab) {   // 연구실로 보낸 자료 지우기: 먼저 참여를 끄고, 이 연구 번호의 줄을 지워 달라고 요청한다
       var pid0 = readState().pid; turnOff(true); var my0 = epoch;
+      var c0 = readState(); c0.photoPending = []; c0.photos = false; writeState(c0);   // 지워 달라고 한 뒤 다시 참여해도 옛 사진이 몰래 다시 올라가지 않게 대기 목록과 사진 동의를 함께 지운다
       return labPost({ action: "delete", pid: pid0 }, my0, false)
         .then(function () { var n = readState(); n.fileId = null; n.lastSync = null; writeState(n); onChange(); return { ok: true }; },
           function (e) { onChange(); return { ok: false, why: String(e && e.message || e).slice(0, 40) }; });
