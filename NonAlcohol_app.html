@@ -815,6 +815,7 @@ html.big body{zoom:1.18;}
     if(crC.get() == null) return toast("얼마나 당겼는지 골라 주세요");
     if(!moodC.get()) return toast("그때 기분을 골라 주세요");
     var drank = k === KINDS[1], cups = drank ? Math.min(40, Math.max(1, Math.round(+$("l_cups").value || 1))) : 0;
+    if(logWid){ var wsNow = wLoad(), wIt = null; if(wsNow) wsNow.items.forEach(function(x){ if(x.id === logWid) wIt = x; }); if(!wIt || wIt.ans){ wLeaveLog(); renderWatch(); toast("이 시계 물음은 다른 화면에서 이미 답했어요"); return; } }   /* 다른 탭이 먼저 저장했으면 같은 일을 두 번 적지 않는다 (Codex) */
     if(logAt && logSim){ wAnswerId(logWid, "yes"); wLeaveLog(); renderWatch(); toast("가상 시계 시험이라 기록에는 남기지 않았어요"); return; }   /* 시험 답이 통계·상담 파일·연구 파일에 섞이지 않게 */
     var cr = +crC.get(), r = {v:1, t:(logAt || Date.now()), kind: drank ? "drink" : "urge", cups: cups, bev: drank ? $("l_bev").value : null, cr: cr, lv: lvOfCr(cr), mood: moodC.get(), trig: trigC.get().slice(), cope: drank ? [] : copeC.get().slice()};
     var ix = 0; if(logAt){ while(ix < st.logs.length && st.logs[ix].t > r.t) ix++; }   // 시계가 본 지난 시각 — 최근 순 목록의 제자리에
