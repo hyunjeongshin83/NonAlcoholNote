@@ -80,6 +80,7 @@ html{scroll-padding-top:calc(var(--header-h) + 8px);scroll-padding-bottom:calc(v
 .btn.ghost{background:#fff;color:var(--g6);border:1.5px solid var(--line);box-shadow:none;}
 .btn svg{width:20px;height:20px;flex:none;}
 .btn.sos{background:linear-gradient(135deg,#F89B8F,var(--coral));color:var(--ink);box-shadow:0 6px 16px rgba(246,121,107,.3);}
+#v-home #h_sos{margin-bottom:13px;}   /* 아래 카드와 13px — 금연노트와 같게 (#42 NA-QA-1215-1) */
 
 /* 홈 — 금연 일수 */
 .hero{text-align:center;padding:26px 18px 22px;background:linear-gradient(160deg,var(--g4),var(--g7));color:#fff;border:none;}
@@ -300,7 +301,7 @@ html.big body{zoom:1.18;}
       <button class="btn" id="st_go" style="margin-top:6px">시작하기</button>
       <a class="btn ghost" href="#pro" data-go="pro" style="margin-top:9px;text-decoration:none;justify-content:center">약사·상담자와 함께 보기</a>
     </div>
-    <div class="card"><div class="sect">안심하세요</div><p class="sub" id="st_safe" style="margin-top:0">기록은 이 기기에만 저장돼요. 앱이 서버로 보내지 않아요. (글꼴만 외부에서 받아요)</p></div>
+    <div class="card"><div class="sect">안심하세요</div><p class="sub" id="st_safe" style="margin-top:0">기록은 이 기기에 저장돼요. 연구 참여를 직접 켜지 않으면 기기 밖으로 나가지 않아요. (글꼴만 외부에서 받아요)</p></div>
     <p class="disc">금주노트는 음주 기록장이며 진단·치료를 대신하지 않아요. 정신건강위기상담전화 1577-0199</p>
   </section>
 
@@ -342,6 +343,12 @@ html.big body{zoom:1.18;}
       <div class="stat"><div class="ic" aria-hidden="true"><svg aria-hidden="true" focusable="false"><use href="#i-coin"/></svg></div><b id="h_money">0원</b><span>아낀 돈(추정)</span></div>
       <div class="stat"><div class="ic" aria-hidden="true"><svg aria-hidden="true" focusable="false"><use href="#i-drop"/></svg></div><b id="h_week">0g</b><span>최근 7일 마신 순수 알코올(대략)</span></div>
     </div>
+    <div class="card" id="w_card" hidden>
+      <div class="sect">시계가 물어봐요</div>
+      <p id="w_q" style="margin:0;line-height:1.5"></p>
+      <p class="disc" style="text-align:left">시계는 손 움직임만 봐요. 물이나 커피일 수도 있어요. 판정이 아니고, 「마셨어요」라고 답한 것만 기록돼요.</p>
+      <div class="row2" style="margin-top:8px"><button class="btn ghost" id="w_no">아니에요</button><button class="btn" id="w_yes">마셨어요 · 기록하기</button></div>
+    </div>
     <button class="btn sos" id="h_sos"><svg aria-hidden="true" focusable="false"><use href="#i-timer"/></svg>지금 술이 당겨요</button>
     <div class="card" id="mn_todo">
       <div class="sect">오늘 할 일</div>
@@ -362,6 +369,7 @@ html.big body{zoom:1.18;}
     <div class="card">
       <div class="title">오늘 기록</div>
       <p class="sub">마시고 싶었던 순간이나 마신 술을 적어 두면 어떤 때 힘든지 보여요. 15초면 돼요.</p>
+      <p class="sub" id="l_at" role="status" hidden></p>
       <div style="margin-top:14px">
         <div class="fld"><label id="l_kind_lb">어땠나요?</label><div class="chips" id="l_kind" role="group" aria-labelledby="l_kind_lb"></div></div>
         <div class="fld" id="l_cups_box" style="display:none"><div class="row2"><div><label for="l_bev">어떤 술이었나요</label><select id="l_bev"></select></div><div><label for="l_cups" id="l_cups_lb">마신 잔 수</label><input type="number" id="l_cups" min="1" max="40" inputmode="numeric" value="2"></div></div><p class="sub" id="l_g" aria-live="polite" style="margin-top:6px"></p></div>
@@ -381,7 +389,7 @@ html.big body{zoom:1.18;}
     </div>
     <div class="card" id="ph_card">
       <div class="title" style="font-size:1.375rem">사진·바코드로 남기기</div>
-      <p class="sub" id="ph_desc">무엇을 마셨는지 사진을 찍어 두면, 사진에 찍힌 <b>촬영 시각</b>으로 기록돼요. 바코드가 보이면 번호도 읽어 와요. 사진은 이 기기에만 남고 서버로 가지 않으며 내보내기에도 들어가지 않아요.</p>
+      <p class="sub" id="ph_desc">무엇을 마셨는지 사진을 찍어 두면, 사진에 찍힌 <b>촬영 시각</b>으로 기록돼요. 바코드가 보이면 번호도 읽어 와요. 사진은 이 기기에 남고, 연구 참여에서 「사진도 보내기」를 켜지 않으면 밖으로 나가지 않아요. 내보내기에도 들어가지 않아요.</p>
       <input type="file" id="ph_file" accept="image/*" style="display:none">
       <button class="btn ghost" id="ph_btn">사진 찍기·고르기</button>
       <div id="ph_form" style="display:none">
@@ -430,6 +438,13 @@ html.big body{zoom:1.18;}
       <div class="fld"><label for="gu_sel">사는 곳(자치구)</label><select id="gu_sel"><option value="">고르세요</option></select></div>
       <a id="gu_call" href="#" style="display:none"><span class="ic"><svg aria-hidden="true" focusable="false"><use href="#i-phone"/></svg></span><div><b id="gu_nm"></b><span id="gu_tel"></span></div></a>
       <p class="sub" style="margin-top:10px;overflow-wrap:anywhere">서울시 25개 자치구 센터 번호예요. 서울시정신건강복지센터(블루터치) 「건강음주희망프로젝트」 안내표를 2026-11-25 에 보고 옮겼고, 번호가 바뀌었을 수 있어요. 연결이 안 되면 정신건강위기상담전화 1577-0199 로 물어보세요. 서울이 아니면 위의 가까운 정신건강복지센터 검색을 써 주세요. 위치는 쓰지 않아요.</p>
+    </div>
+    <div class="card" id="w_help">
+      <div class="sect">시계로 묻기 (시험)</div>
+      <p class="sub" style="margin-top:0">시계가 잔을 입에 가져가는 듯한 손 움직임을 보내면, 메인에서 「술 드셨나요?」 하고 한 번 물어요. 「마셨어요」라고 답한 것만 그 시각으로 기록돼요. 시계 앱은 아직 만드는 중이라, 지금은 가상 시계로 흐름을 시험해 볼 수 있어요. 손 움직임과 답은 이 기기에만 남아요.</p>
+      <label class="chk"><input type="checkbox" id="w_on"> 시계가 보내면 물어보기</label>
+      <button class="btn ghost" id="w_demo" style="margin-top:6px">가상 시계로 시험해 보기</button>
+      <div class="sub" id="w_cnt"></div>
     </div>
     <div class="card">
       <div class="sect">내 기록</div>
@@ -480,6 +495,7 @@ html.big body{zoom:1.18;}
       <div class="stat"><b id="p_cr">—</b><span>평균 갈망 (0~10)</span></div>
       <div class="stat"><b id="p_g">0g</b><span>최근 7일 마신 순수 알코올(대략)</span><small id="p_g_note" style="display:block;font-size:0.75rem;color:var(--d3)"></small></div>
     </div>
+    <div class="card full" id="p_watch_card" style="display:none"><div class="sect">시계가 물어본 것</div><p class="sub" id="p_watch" style="margin-top:0"></p></div>
     <div class="card"><div class="sect">어떤 상황에서 당겼나요</div><ol class="rank" id="p_trig"></ol></div>
     <div class="card"><div class="sect">그때 기분은요</div><ol class="rank" id="p_mood"></ol></div>
     <div class="card full">
@@ -519,10 +535,13 @@ html.big body{zoom:1.18;}
 <!-- 연구용 Drive 저장 — 기본값 꺼짐. research-config.js 가 비어 있으면 아무 데도 접속하지 않고 화면에도 보이지 않음 (docs/RESEARCH-EXPORT.md) -->
 <script src="research-config.js"></script>
 <script src="research.js"></script>
+<script src="wristgesture.js"></script>
+<script src="watchsense.js"></script>
 <script>
 (function(){
   "use strict";
   var KEY = "nonalcohol.v1";
+  var WKEY = "nonalcohol.watch.v1";   // 시계 물음 (watchsense.js) — 기록 키와 따로. 처음 그리기 전에 정해 둔다
   var $ = function(id){ return document.getElementById(id); };
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   var GOALS = ["술 끊기", "술 줄이기"];
@@ -703,9 +722,10 @@ html.big body{zoom:1.18;}
     document.querySelectorAll("#tabs button").forEach(function(b){ b.classList.toggle("on", b.dataset.v === v); });
     if(v === "setup") fillSetup();
     if(v === "start") $("st_go").textContent = st.start ? "메인으로" : "시작하기";
+    if(v !== "log" && logAt){ logAt = null; $("l_at").hidden = true; }   // 시계가 본 시각은 이번 기록 화면에서만 쓴다
     if(v === "log"){ renderLogs(); renderMedia(); renderBal(); }
     if(v === "stats") renderStats();
-    if(v === "help"){ dbBind(); renderResearch(); }
+    if(v === "help"){ dbBind(); renderResearch(); renderWatchHelp(); }
     if(v === "pro") renderPro();
     if(v === "home"){ greetNow(); tick(); renderMain(); }
     window.scrollTo(0,0);
@@ -795,8 +815,10 @@ html.big body{zoom:1.18;}
     if(crC.get() == null) return toast("얼마나 당겼는지 골라 주세요");
     if(!moodC.get()) return toast("그때 기분을 골라 주세요");
     var drank = k === KINDS[1], cups = drank ? Math.min(40, Math.max(1, Math.round(+$("l_cups").value || 1))) : 0;
-    var cr = +crC.get(), r = {v:1, t:Date.now(), kind: drank ? "drink" : "urge", cups: cups, bev: drank ? $("l_bev").value : null, cr: cr, lv: lvOfCr(cr), mood: moodC.get(), trig: trigC.get().slice(), cope: drank ? [] : copeC.get().slice()};
-    st.logs.unshift(r); if(!save()){ st.logs.shift(); return; }
+    var cr = +crC.get(), r = {v:1, t:(logAt || Date.now()), kind: drank ? "drink" : "urge", cups: cups, bev: drank ? $("l_bev").value : null, cr: cr, lv: lvOfCr(cr), mood: moodC.get(), trig: trigC.get().slice(), cope: drank ? [] : copeC.get().slice()};
+    var ix = 0; if(logAt){ while(ix < st.logs.length && st.logs[ix].t > r.t) ix++; }   // 시계가 본 지난 시각 — 최근 순 목록의 제자리에
+    st.logs.splice(ix, 0, r); if(!save()){ st.logs.splice(ix, 1); return; }
+    if(logAt){ logAt = null; $("l_at").hidden = true; }
     kindC.reset(); crC.reset(); moodC.reset(); trigC.reset(); copeC.reset(); $("l_cups_box").style.display = "none"; $("l_cope_box").style.display = "";
     renderLogs(); afterLog(r); toast("기록했어요");
   };
@@ -1099,10 +1121,14 @@ html.big body{zoom:1.18;}
     var p = proSummary();
     $("p_days").textContent = p.days+"일"; $("p_urge").textContent = p.urge+"건"; $("p_held").textContent = p.held; $("p_dry").textContent = p.dry+"일"; $("p_cr").textContent = p.avgCr == null ? "—" : String(p.avgCr); $("p_g").textContent = p.unk7 ? (p.g7 ? p.g7+"g 이상" : "알 수 없음") : p.g7+"g"; $("p_g_note").textContent = p.unk7 ? "술 종류를 적지 않은 "+p.unk7+"건은 계산에서 빠졌어요" : "";
     proRank("p_trig", "trig"); proRank("p_mood", "mood");
+    var ws = wLoad(), wk = ws && window.WatchSense.stats(ws);
+    $("p_watch_card").style.display = wk && wk.asked ? "" : "none";
+    if(wk && wk.asked) $("p_watch").textContent = "시계가 손 움직임을 보고 "+wk.asked+"번 물었어요. 마셨다고 "+wk.yes+"번, 아니라고 "+wk.no+"번 답했고, "+wk.open+"번은 답하지 않았어요. 손 움직임만 본 것이라 판정이 아니에요.";
   }
   function csvCell(v){ var t = String(v == null ? "" : v).replace(/\r?\n/g, " "); if(/^[\s\x00-\x1f]*[=+\-@]/.test(t)) t = "'"+t;  return '"'+t.replace(/"/g,'""')+'"'; }
   $("p_csv").onclick = function(){
     var r = proSummary().rows(), out = ["날짜,시간대,구분,갈망(0-10),세기(예전 3단계),술 종류,수량(종류별 잔·캔),순수 알코올(g 대략),기분,상황,대처"];
+    var ws = wLoad(); if(ws) window.WatchSense.rows(ws).forEach(function(w){ r.push({ t: w.t, kind: "시계 물음", cr: "", lv: "", bev: "", cups: "", g: "", mood: "", trig: [w.ans], cope: [] }); });   // 시계가 물은 때와 답 (가상 시계는 빼고)
     r.sort(function(a,b){ return a.t - b.t; }).forEach(function(x){ var d = new Date(x.t);
       out.push([d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2), d.getHours()+"시대", x.kind, x.cr, x.lv, x.bev, x.cups, x.g, x.mood || "", x.trig.join(" / "), x.cope.join(" / ")].map(csvCell).join(",")); });
     var blob = new Blob(["\ufeff"+out.join("\r\n")], {type:"text/csv;charset=utf-8"});
@@ -1235,7 +1261,69 @@ html.big body{zoom:1.18;}
     R.deleteRemote().then(function(r){ R.disable(); toast(r.ok ? (R.config().lab ? "보낸 자료를 지우고 연구 참여를 껐어요" : "Drive 파일을 지우고 연구 참여를 껐어요") : "지우지 못했어요. 연구 참여는 꺼 두었어요. " + (R.config().lab ? "연구실에 직접 지워 달라고 요청할 수 있어요" : "Drive 에서 직접 지울 수 있어요")); renderResearch(); });   // deleteRemote 가 먼저 참여를 끈다 — 실패해도 꺼진 채. 끝난 뒤 한 번 더 끄는 것은 안전장치
   };
 
+  // 시계 물음 (watchsense.js · wristgesture.js) — 시계가 잔을 입에 가져가는 듯한 손 움직임 후보를 보내면 메인에서 한 번 묻고, 「마셨어요」만 그 시각으로 기록한다.
+  // 후보·답은 이 기기의 nonalcohol.watch.v1 에만 (기록 키와 따로 · 서버·연구 파일에 넣지 않음).
+  // 시계 앱(또는 셸)은 window.onWatchCandidate({t, n}) 로 후보를, window.onWatchSamples([{t, ax, ay, az}, …]) 로 가속도를 넘긴다 (t 는 epoch ms).
+  var logAt = null, wDet = null;
+  function wLoad(){ var W = window.WatchSense; if(!W) return null; try{ return W.clean(JSON.parse(localStorage.getItem(WKEY))); }catch(e){ return W.clean(null); } }
+  function wSave(s){ try{ localStorage.setItem(WKEY, JSON.stringify(s)); return true; }catch(e){ return false; } }
+  function hm(t){ var d = new Date(t), h = d.getHours(); return (h < 12 ? "오전 " : "오후 ") + ((h % 12) || 12) + ":" + ("0"+d.getMinutes()).slice(-2); }
+  function renderWatch(){
+    var card = $("w_card"), s = wLoad(), p = s && st.start ? window.WatchSense.pending(s, Date.now()) : null;
+    if(!p){ card.hidden = true; card.dataset.id = ""; return; }
+    card.hidden = false; card.dataset.id = p.id;
+    $("w_q").textContent = hm(p.t) + "쯤 잔을 입에 가져가는 듯한 손 움직임이 있었어요. 술을 드셨다면 그 시각으로 기록해 둘까요?" + (p.src === "sim" ? " (가상 시계 시험)" : "");
+  }
+  function renderWatchHelp(){
+    var s = wLoad(); if(!s){ $("w_help").style.display = "none"; return; }
+    $("w_on").checked = s.on;
+    var k = window.WatchSense.stats(s);
+    $("w_cnt").textContent = k.asked ? "지금까지 시계가 "+k.asked+"번 물었고, 마셨다고 "+k.yes+"번 · 아니라고 "+k.no+"번 답했어요." : "";
+  }
+  function wAnswer(ans){
+    var s = wLoad(), id = $("w_card").dataset.id, item = null; if(!s || !id) return null;
+    s.items.forEach(function(x){ if(x.id === id && !x.ans) item = x; });
+    if(!item){ renderWatch(); return null; }   // 다른 탭에서 이미 답했다
+    if(!wSave(window.WatchSense.answer(s, id, ans, Date.now()))){ toast("답을 저장하지 못했어요. 저장 공간을 확인해 주세요"); return null; }
+    renderWatch(); return item;
+  }
+  $("w_no").onclick = function(){ if(wAnswer("no")) toast("알려 주셔서 고마워요"); };
+  $("w_yes").onclick = function(){
+    var it = wAnswer("yes"); if(!it) return;
+    show("log"); logAt = it.t;
+    if(kindC.get() !== KINDS[1]){ var b = $("l_kind").querySelector('[data-i="1"]'); if(b) b.click(); }   // 「마셨어요」를 골라 둔다 (잔 수 칸이 열림)
+    $("l_at").textContent = "시계가 본 시각("+hm(it.t)+")으로 남겨요. 몇 잔이었는지와 그때 기분을 골라 주세요. 마신 날도 기록일 뿐이에요. 이번 시도는 계속돼요."; $("l_at").hidden = false;
+  };
+  $("w_on").onchange = function(){
+    var s = wLoad(), el = this; if(!s) return; s.on = el.checked;
+    if(!wSave(s)){ el.checked = !el.checked; toast("설정을 저장하지 못했어요"); return; }
+    if(!s.on) wDet = null;
+    toast(s.on ? "시계가 손 움직임을 보내면 메인에서 물어볼게요" : "시계 물음을 껐어요");
+  };
+  $("w_demo").onclick = function(){
+    var W = window.WatchSense, G = window.WristGesture; if(!W || !G) return;
+    var now = Date.now(), r = G.run(W.demo(now - 120000), W.OPT), c = r.candidates[0];
+    if(!c){ toast("가상 시계에서 손 움직임을 찾지 못했어요"); return; }
+    var a = W.add(wLoad(), {t: c.t, n: c.n, src: "sim"}, now);
+    if(a.item && !wSave(a.state)){ toast("저장하지 못했어요"); return; }
+    show("home");
+    toast(a.item ? "가상 시계가 손 움직임 "+r.count+"번을 보냈어요. 위 물음에 답해 보세요" : "방금 가상 시계가 보낸 물음이 메인에 있어요");
+  };
+  window.onWatchCandidate = function(c){
+    var W = window.WatchSense; if(!W || !c) return false;
+    var a = W.add(wLoad(), {t: c.t, n: c.n, src: "watch"}, Date.now());
+    if(!a.item || !wSave(a.state)) return false;
+    renderWatch(); return true;
+  };
+  window.onWatchSamples = function(arr){
+    var G = window.WristGesture, s = wLoad(); if(!G || !s || !s.on || !Array.isArray(arr)) return 0;
+    if(!wDet) wDet = G.create(window.WatchSense.OPT);
+    var n = 0; for(var i = 0; i < arr.length && i < 20000; i++){ var c = wDet.push(arr[i]); if(c && window.onWatchCandidate(c)) n++; }
+    return n;
+  };
+
   window.addEventListener("storage", function(e){
+    if(e.key === WKEY || e.key === null){ renderWatch(); if(navCur === "help") renderWatchHelp(); if(navCur === "pro") renderPro(); }   // 다른 탭이 답하거나 껐으면 같은 물음을 두 번 묻지 않게
     if(e.key !== KEY || !e.newValue) return;
     if(pullOthers()) afterPull();
   });
@@ -1262,6 +1350,7 @@ html.big body{zoom:1.18;}
   }
   function refreshHome(){ if($("v-home").classList.contains("on")) renderMain(); }   // 메인이 열려 있는 채로 기록이 바뀌면 그 자리에서 다시 그린다
   function renderMain(){
+    renderWatch();   // 시계 물음 (watchsense.js)
     var logs = Array.isArray(st.logs) ? st.logs : [], today = dayKey(Date.now());
     var done = logs.some(function(l){ return dayKey(l.t) === today; });
     $("td_row").classList.toggle("done", done); $("td_ck").textContent = done ? "✓" : "○";
