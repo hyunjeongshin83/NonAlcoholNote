@@ -819,7 +819,7 @@ html.big body{zoom:1.18;}
     var cr = +crC.get(), r = {v:1, t:(logAt || Date.now()), kind: drank ? "drink" : "urge", cups: cups, bev: drank ? $("l_bev").value : null, cr: cr, lv: lvOfCr(cr), mood: moodC.get(), trig: trigC.get().slice(), cope: drank ? [] : copeC.get().slice()};
     var ix = 0; if(logAt){ while(ix < st.logs.length && st.logs[ix].t > r.t) ix++; }   // 시계가 본 지난 시각 — 최근 순 목록의 제자리에
     st.logs.splice(ix, 0, r); if(!save()){ var k = st.logs.indexOf(r); if(k >= 0) st.logs.splice(k, 1); return; }   /* 저장 중에 다른 탭 기록이 합쳐져 순서가 바뀌어도 넣은 그 기록만 뺀다 */
-    if(logWid){ wAnswerId(logWid, "yes"); logAt = null; logSim = false; logWid = null; $("l_at").hidden = true; renderWatch(); }   /* 기록이 남은 뒤에야 물음에 「마셨어요」로 답한 것으로 */
+    if(logWid){ var wa = r.kind === "drink" ? "yes" : "no"; if(!wAnswerId(logWid, wa)) wOwed[logWid] = wa;   /* 「넘겼어요」로 바꿔 저장했으면 「아니에요」로 */ logAt = null; logSim = false; logWid = null; $("l_at").hidden = true; renderWatch(); }   /* 기록이 남은 뒤에야 물음에 「마셨어요」로 답한 것으로 */
     kindC.reset(); crC.reset(); moodC.reset(); trigC.reset(); copeC.reset(); $("l_cups_box").style.display = "none"; $("l_cope_box").style.display = "";
     renderLogs(); afterLog(r); toast("기록했어요");
   };
@@ -1266,7 +1266,13 @@ html.big body{zoom:1.18;}
   // 후보·답은 이 기기의 nonalcohol.watch.v1 에만 (기록 키와 따로 · 서버·연구 파일에 넣지 않음).
   // 시계 앱(또는 셸)은 window.onWatchCandidate({t, n}) 로 후보를, window.onWatchSamples([{t, ax, ay, az}, …]) 로 가속도를 넘긴다 (t 는 epoch ms).
   var logAt = null, logSim = false, logWid = null, wDet = null, wRetry = [];   /* logSim: 가상 시계 시험에서 연 기록 — 저장하지 않는다 (금연 #125 Codex) */
-  function wLoad(){ var W = window.WatchSense; if(!W) return null; try{ return W.clean(JSON.parse(localStorage.getItem(WKEY))); }catch(e){ return W.clean(null); } }
+  var wOwed = {};   /* 기록은 저장됐는데 답을 못 남긴 물음 — 읽을 때마다 답을 얹고 다시 쓰기를 시도해, 같은 물음으로 기록이 두 번 생기지 않게 (Codex) */
+  function wLoad(){
+    var W = window.WatchSense; if(!W) return null; var s;
+    try{ s = W.clean(JSON.parse(localStorage.getItem(WKEY))); }catch(e){ s = W.clean(null); }
+    var ids = wOwed ? Object.keys(wOwed) : []; if(ids.length){   /* 처음 그릴 때는 아직 정해지지 않았을 수 있다 */ ids.forEach(function(id){ s = W.answer(s, id, wOwed[id], Date.now()); }); try{ localStorage.setItem(WKEY, JSON.stringify(s)); wOwed = {}; }catch(e){} }
+    return s;
+  }
   function wSave(s){ try{ localStorage.setItem(WKEY, JSON.stringify(s)); return true; }catch(e){ return false; } }
   function hm(t){ var d = new Date(t), h = d.getHours(); return (h < 12 ? "오전 " : "오후 ") + ((h % 12) || 12) + ":" + ("0"+d.getMinutes()).slice(-2); }
   function renderWatch(){
