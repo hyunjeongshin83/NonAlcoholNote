@@ -722,7 +722,7 @@ html.big body{zoom:1.18;}
     document.querySelectorAll("#tabs button").forEach(function(b){ b.classList.toggle("on", b.dataset.v === v); });
     if(v === "setup") fillSetup();
     if(v === "start") $("st_go").textContent = st.start ? "메인으로" : "시작하기";
-    if(v !== "log" && logAt){ logAt = null; $("l_at").hidden = true; }   // 시계가 본 시각은 이번 기록 화면에서만 쓴다
+    if(v !== "log" && logAt){ logAt = null; logSim = false; $("l_at").hidden = true; }   // 시계가 본 시각은 이번 기록 화면에서만 쓴다
     if(v === "log"){ renderLogs(); renderMedia(); renderBal(); }
     if(v === "stats") renderStats();
     if(v === "help"){ dbBind(); renderResearch(); renderWatchHelp(); }
@@ -815,6 +815,7 @@ html.big body{zoom:1.18;}
     if(crC.get() == null) return toast("얼마나 당겼는지 골라 주세요");
     if(!moodC.get()) return toast("그때 기분을 골라 주세요");
     var drank = k === KINDS[1], cups = drank ? Math.min(40, Math.max(1, Math.round(+$("l_cups").value || 1))) : 0;
+    if(logAt && logSim){ logAt = null; logSim = false; $("l_at").hidden = true; kindC.reset(); crC.reset(); moodC.reset(); trigC.reset(); copeC.reset(); $("l_cups_box").style.display = "none"; $("l_cope_box").style.display = ""; toast("가상 시계 시험이라 기록에는 남기지 않았어요"); return; }   /* 시험 답이 통계·상담 파일·연구 파일에 섞이지 않게 */
     var cr = +crC.get(), r = {v:1, t:(logAt || Date.now()), kind: drank ? "drink" : "urge", cups: cups, bev: drank ? $("l_bev").value : null, cr: cr, lv: lvOfCr(cr), mood: moodC.get(), trig: trigC.get().slice(), cope: drank ? [] : copeC.get().slice()};
     var ix = 0; if(logAt){ while(ix < st.logs.length && st.logs[ix].t > r.t) ix++; }   // 시계가 본 지난 시각 — 최근 순 목록의 제자리에
     st.logs.splice(ix, 0, r); if(!save()){ st.logs.splice(ix, 1); return; }
@@ -1264,7 +1265,7 @@ html.big body{zoom:1.18;}
   // 시계 물음 (watchsense.js · wristgesture.js) — 시계가 잔을 입에 가져가는 듯한 손 움직임 후보를 보내면 메인에서 한 번 묻고, 「마셨어요」만 그 시각으로 기록한다.
   // 후보·답은 이 기기의 nonalcohol.watch.v1 에만 (기록 키와 따로 · 서버·연구 파일에 넣지 않음).
   // 시계 앱(또는 셸)은 window.onWatchCandidate({t, n}) 로 후보를, window.onWatchSamples([{t, ax, ay, az}, …]) 로 가속도를 넘긴다 (t 는 epoch ms).
-  var logAt = null, wDet = null;
+  var logAt = null, logSim = false, wDet = null;   /* logSim: 가상 시계 시험에서 연 기록 — 저장하지 않는다 (금연 #125 Codex) */
   function wLoad(){ var W = window.WatchSense; if(!W) return null; try{ return W.clean(JSON.parse(localStorage.getItem(WKEY))); }catch(e){ return W.clean(null); } }
   function wSave(s){ try{ localStorage.setItem(WKEY, JSON.stringify(s)); return true; }catch(e){ return false; } }
   function hm(t){ var d = new Date(t), h = d.getHours(); return (h < 12 ? "오전 " : "오후 ") + ((h % 12) || 12) + ":" + ("0"+d.getMinutes()).slice(-2); }
@@ -1290,9 +1291,9 @@ html.big body{zoom:1.18;}
   $("w_no").onclick = function(){ if(wAnswer("no")) toast("알려 주셔서 고마워요"); };
   $("w_yes").onclick = function(){
     var it = wAnswer("yes"); if(!it) return;
-    show("log"); logAt = it.t;
+    show("log"); logAt = it.t; logSim = it.src === "sim";
     if(kindC.get() !== KINDS[1]){ var b = $("l_kind").querySelector('[data-i="1"]'); if(b) b.click(); }   // 「마셨어요」를 골라 둔다 (잔 수 칸이 열림)
-    $("l_at").textContent = "시계가 본 시각("+hm(it.t)+")으로 남겨요. 몇 잔이었는지와 그때 기분을 골라 주세요. 마신 날도 기록일 뿐이에요. 이번 시도는 계속돼요."; $("l_at").hidden = false;
+    $("l_at").textContent = logSim ? "가상 시계 시험이에요. 골라 보고 「기록하기」를 눌러도 기록에는 남지 않아요." : "시계가 본 시각("+hm(it.t)+")으로 남겨요. 몇 잔이었는지와 그때 기분을 골라 주세요. 마신 날도 기록일 뿐이에요. 이번 시도는 계속돼요."; $("l_at").hidden = false;
   };
   $("w_on").onchange = function(){
     var s = wLoad(), el = this; if(!s) return; s.on = el.checked;
