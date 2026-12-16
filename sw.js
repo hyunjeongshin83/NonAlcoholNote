@@ -14,7 +14,7 @@ self.addEventListener("fetch",e=>{
   }
   // 연구 저장 코드(research.js): 네트워크 우선 + 매번 서버에 최신 여부 확인, 오프라인일 때만 캐시 (캐시 우선이면 옛 코드가 새 화면과 섞임).
   if(/\/(research|wristgesture|watchsense)\.js$/.test(u.pathname)){
-    e.respondWith(fetch(req,{cache:"no-cache"}).then(r=>{const c=r.clone();caches.open(CACHE).then(x=>x.put(req,c)).catch(()=>{});return r;}).catch(()=>own(req)));
+    e.respondWith(fetch(req,{cache:"no-cache"}).then(r=>{ if(!r.ok) return own(req).then(h=>h||r); const c=r.clone();caches.open(CACHE).then(x=>x.put(req,c)).catch(()=>{});return r;}).catch(()=>own(req)));   // 오류 응답(404·500)은 캐시에 넣지 않고 좋은 사본을 쓴다
     return;
   }
   // 연구 설정(research-config.js)은 비상 차단 스위치(enabled:false)라 캐시를 절대 대신 쓰지 않는다 — 서버에서 못 받거나 오류 응답이면 꺼진 설정을 돌려줘 옛 enabled:true 로 업로드가 나가지 않게 한다.
