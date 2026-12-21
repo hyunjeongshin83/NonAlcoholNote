@@ -381,6 +381,18 @@ html.big body{zoom:1.18;}
         <div class="tipcard" id="l_tip"><div class="t" id="l_tip_t"></div><div class="d" id="l_tip_d"></div><button type="button" class="btn ghost sm" id="l_tip_help" style="display:none;margin-top:10px">힘들면 도움받기 보기</button></div>
       </div>
     </div>
+    <div class="card" id="in_card">
+      <div class="title" style="font-size:1.375rem">탄산음료·단 것</div>
+      <p class="sub">마신 탄산음료와 먹은 단 것을 누를 때마다 하나씩 적어요. 이 기기에만 남고, 연구 자료에는 들어가지 않아요.</p>
+      <div class="row2" style="margin-top:12px"><button class="btn ghost" id="in_soda" type="button">탄산음료 1잔</button><button class="btn ghost" id="in_sugar" type="button">단 것 1번</button></div>
+      <div class="sub" id="in_today" role="status"></div>
+      <div id="in_pulse" style="display:none;margin-top:14px">
+        <div class="sect">맥박 (안드로이드 앱)</div>
+        <p class="sub" style="margin-top:0">시계가 휴대폰 헬스커넥트에 남긴 맥박을 읽어 와요. 숫자만 남기고, 좋다·나쁘다를 말하지 않아요.</p>
+        <button class="btn ghost" id="in_hr" type="button">맥박 읽어 오기</button>
+      </div>
+      <ul class="log" id="in_list"></ul>
+    </div>
     <div class="card" id="bal_card">
       <div class="title" style="font-size:1.375rem">변화 이유 저울</div>
       <p class="sub">줄이고 싶은 이유와 계속 마시고 싶은 이유를 둘 다 적어 두세요. 정답은 없어요. 이 기기에만 남고, 백업·내보내기 파일에는 들어가지 않아요.</p>
@@ -537,6 +549,7 @@ html.big body{zoom:1.18;}
 <script src="research.js"></script>
 <script src="wristgesture.js"></script>
 <script src="watchsense.js"></script>
+<script src="intake.js"></script>
 <script>
 (function(){
   "use strict";
@@ -723,7 +736,7 @@ html.big body{zoom:1.18;}
     if(v === "setup") fillSetup();
     if(v === "start") $("st_go").textContent = st.start ? "메인으로" : "시작하기";
     if(v !== "log" && logAt) wLeaveLog();   // 시계가 본 시각은 이번 기록 화면에서만 쓴다   // 시계가 본 시각은 이번 기록 화면에서만 쓴다
-    if(v === "log"){ renderLogs(); renderMedia(); renderBal(); }
+    if(v === "log"){ renderLogs(); renderMedia(); renderBal(); renderIntake(); }
     if(v === "stats") renderStats();
     if(v === "help"){ dbBind(); renderResearch(); renderWatchHelp(); }
     if(v === "pro") renderPro();
@@ -847,6 +860,48 @@ html.big body{zoom:1.18;}
     var rm = st.logs.splice(+b.dataset.i, 1); if(!save()){ st.logs.splice(+b.dataset.i, 0, rm[0]); return; } renderLogs(); toast("지웠어요");
   };
 
+  // ── 탄산음료·단 것·맥박 (intake.js) — 기록 키와 따로 둔다. 맥박은 안드로이드 앱(셸)에서만 읽는다 (웹앱에는 기기 센싱을 넣지 않는다 · 대표님 2026-12-21)
+  var IKEY = "nonalcohol.intake.v1";
+  function iLoad(){ var I = window.Intake; if(!I) return null; try{ return I.clean(JSON.parse(localStorage.getItem(IKEY))); }catch(e){ return I.clean(null); } }
+  function iSave(s){ try{ localStorage.setItem(IKEY, JSON.stringify(s)); return true; }catch(e){ return false; } }
+  function dayStart(t){ var d = new Date(t); d.setHours(0,0,0,0); return d.getTime(); }
+  function iCanPulse(){ var N = window.Native; try{ return !!(N && typeof N.requestHealth === "function" && N.healthAvailable()); }catch(e){ return false; } }
+  function renderIntake(){
+    var I = window.Intake, s = iLoad(); if(!I || !s){ $("in_card").style.display = "none"; return; }
+    var now = Date.now(), c = I.counts(s, dayStart(now)), w = I.counts(s, dayStart(now) - 6 * 86400000);
+    $("in_today").textContent = "오늘 탄산음료 " + c.soda + "잔 · 단 것 " + c.sugar + "번 (최근 7일 " + w.soda + "잔 · " + w.sugar + "번)";
+    $("in_pulse").style.display = iCanPulse() ? "" : "none";
+    $("in_list").innerHTML = s.items.slice(0, 10).map(function(x){
+      var d = new Date(x.t), when = (d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+      return '<li><div class="body">'+esc(I.label(x))+'<div class="meta">'+esc(when)+'</div></div><button class="del" data-id="'+esc(x.id)+'" aria-label="이 기록 지우기">×</button></li>';
+    }).join("");
+  }
+  function iAdd(item, msg){
+    var a = window.Intake.add(iLoad(), item);
+    if(!a.item || !iSave(a.state)){ toast("저장하지 못했어요. 저장 공간을 확인해 주세요"); return false; }
+    renderIntake(); toast(msg); return true;
+  }
+  $("in_soda").onclick = function(){ iAdd({t: Date.now(), k: "soda"}, "탄산음료 1잔을 적었어요"); };
+  $("in_sugar").onclick = function(){ iAdd({t: Date.now(), k: "sugar"}, "단 것 1번을 적었어요"); };
+  $("in_list").onclick = function(e){
+    var b = e.target.closest(".del"); if(!b) return;
+    if(!window.confirm("이 기록을 지울까요?")) return;
+    if(!iSave(window.Intake.remove(iLoad(), b.dataset.id))) return toast("지우지 못했어요");
+    renderIntake(); toast("지웠어요");
+  };
+  var iWantHr = false;
+  $("in_hr").onclick = function(){
+    if(!iCanPulse()) return toast("이 휴대폰에서는 헬스커넥트를 쓸 수 없어요");
+    iWantHr = true; $("in_hr").disabled = true; $("in_today").textContent = "맥박을 읽는 중이에요…";
+    try{ window.Native.requestHealth(); }catch(e){ iWantHr = false; $("in_hr").disabled = false; renderIntake(); toast("맥박을 읽지 못했어요"); }
+  };
+  window.onNativeHealth = function(r){   // 셸이 헬스커넥트 요약을 돌려준다 (금연노트와 같은 이름)
+    if(!iWantHr) return; iWantHr = false; $("in_hr").disabled = false;
+    var it = window.Intake && window.Intake.fromHealth(r, Date.now());
+    if(!it){ renderIntake(); return toast(r && (r.error === "no-permission" || r.error === "denied") ? "헬스커넥트에서 심박 읽기를 허용해 주세요" : "최근 6시간에 남은 맥박이 없어요. 시계가 헬스커넥트에 맥박을 남기는지 봐 주세요"); }
+    iAdd(it, "맥박 " + it.hr + "회/분을 적었어요");
+  };
+  window.addEventListener("storage", function(e){ if(e.key === IKEY) renderIntake(); });
   // ── 사진·바코드 기록 — 이 기기 안에서만. 사진은 다시 그려 EXIF(위치 포함)를 지운 작은 그림만 IndexedDB 에 둔다
   function capMedia(a){   // 200건 한도: 저장한 순서가 오래된 것부터 밀어내고, 남은 것은 촬영 시각 순으로 둔다
     var bt = function(p, q){ return q.t - p.t; };
@@ -1426,7 +1481,7 @@ html.big body{zoom:1.18;}
   $("p_big").checked = !!st.big;
   $("p_big").onchange = function(){ st.big = $("p_big").checked; document.documentElement.classList.toggle("big", st.big); save(); };
   $("x_out").onclick = function(){
-    var bo = {app:"nonalcohol", v:1, exported:new Date().toISOString(), data:st}, ws = wLoad(); if(ws && ws.items.length) bo.watch = ws;   /* 시계 물음·답은 data 밖 watch 칸에 (기록 키 모양은 그대로) */
+    var bo = {app:"nonalcohol", v:1, exported:new Date().toISOString(), data:st}, ws = wLoad(); if(ws && ws.items.length) bo.watch = ws; var is = iLoad(); if(is && is.items.length) bo.intake = is;   /* 탄산·단 것·맥박도 data 밖 intake 칸에 */   /* 시계 물음·답은 data 밖 watch 칸에 (기록 키 모양은 그대로) */
     var blob = new Blob([JSON.stringify(bo, null, 1)], {type:"application/json"});
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "금주노트-"+new Date().toISOString().slice(0,10)+".json";
     document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast("파일로 내보냈어요");
@@ -1450,6 +1505,7 @@ html.big body{zoom:1.18;}
           document.documentElement.classList.toggle("big", st.big); $("p_big").checked = st.big;
         }
         if(!save()){ st = JSON.parse(before); return; }   // 저장이 안 됐으면 사진도 지우지 않는다
+        try{ if(o.intake && window.Intake){ iSave(window.Intake.merge(iLoad(), o.intake)); renderIntake(); } }catch(e){}
         try{ if(o.watch && window.WatchSense){ wSave(window.WatchSense.merge(wLoad(), o.watch)); renderWatch(); } }catch(e){}   /* 시계 물음·답도 합친다 (켜기 설정은 이 기기 것) */
         renderLogs(); renderMedia(); show(st.start ? "home" : "setup"); toast("기록 "+added+"건을 가져왔어요");
       }catch(e){ toast("금주노트 파일이 아니에요"); }

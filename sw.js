@@ -1,6 +1,6 @@
 /* 금주노트 서비스워커 — 오프라인에서도 열리도록 캐시 */
-const CACHE="nonalcohol-v27";   // v27: wristgesture.js 두 방향(시계를 찬 방향) · v26: wristgesture.js · watchsense.js (시계 물음) · v25: research.js 사진(labPhotos · 기본 꺼짐) · v24: 마신 날 기록 뒤 「힘들면 도움받기 보기」 단추 (NA-2) · 서울 25개 자치구 센터 전화 (NA-3) · 변화 이유 저울 카드 (NA-1) · v23: research.js 에 auto_record 칸 (코드북 2) · v22: research.js 가 IRB 번호 없이는 켜지지 않게 바뀜 (옛 사본이 오프라인에 남지 않게)
-const ASSETS=["index.html","NonAlcohol_app.html","nadb.js","manifest.webmanifest","icon-192.png","icon-512.png","icon-512-maskable.png","apple-touch-icon.png","favicon-32.png","wristgesture.js","watchsense.js"];
+const CACHE="nonalcohol-v28";   // v28: intake.js (탄산음료·단 것·맥박 기록) · 기록 화면 카드 · v27: wristgesture.js 두 방향(시계를 찬 방향) · v26: wristgesture.js · watchsense.js (시계 물음) · v25: research.js 사진(labPhotos · 기본 꺼짐) · v24: 마신 날 기록 뒤 「힘들면 도움받기 보기」 단추 (NA-2) · 서울 25개 자치구 센터 전화 (NA-3) · 변화 이유 저울 카드 (NA-1) · v23: research.js 에 auto_record 칸 (코드북 2) · v22: research.js 가 IRB 번호 없이는 켜지지 않게 바뀜 (옛 사본이 오프라인에 남지 않게)
+const ASSETS=["index.html","NonAlcohol_app.html","nadb.js","manifest.webmanifest","icon-192.png","icon-512.png","icon-512-maskable.png","apple-touch-icon.png","favicon-32.png","wristgesture.js","watchsense.js","intake.js"];
 const own=(req)=>caches.open(CACHE).then(c=>c.match(req));   // 같은 주소의 다른 앱 캐시는 읽지 않는다
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS).then(()=>Promise.all(["vendor/sql-wasm.js","vendor/sql-wasm.wasm"].map(u=>c.add(u).catch(()=>{}))))).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("nonalcohol-")&&x!==CACHE)  /* 같은 주소(github.io)의 다른 앱 캐시는 지우지 않는다 */.map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
@@ -13,7 +13,7 @@ self.addEventListener("fetch",e=>{
     return;
   }
   // 연구 저장 코드(research.js): 네트워크 우선 + 매번 서버에 최신 여부 확인, 오프라인일 때만 캐시 (캐시 우선이면 옛 코드가 새 화면과 섞임).
-  if(/\/(research|wristgesture|watchsense)\.js$/.test(u.pathname)){
+  if(/\/(research|wristgesture|watchsense|intake)\.js$/.test(u.pathname)){
     e.respondWith(fetch(req,{cache:"no-cache"}).then(r=>{ if(!r.ok) return own(req).then(h=>h||r); const c=r.clone();caches.open(CACHE).then(x=>x.put(req,c)).catch(()=>{});return r;}).catch(()=>own(req)));   // 오류 응답(404·500)은 캐시에 넣지 않고 좋은 사본을 쓴다
     return;
   }
