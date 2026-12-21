@@ -8,6 +8,13 @@ test("가상 시계: 잔을 입에 가져가는 동작 4번이 감지기에서 �
   assert.equal(r.count, 4); assert.equal(r.candidates.length, 1); assert.ok(r.candidates[0].n >= 2);
 });
 
+test("가상 시계: 시계를 반대로 차도(x 축 뒤집힘) 같은 후보가 나오고, 한 동작을 두 번 세지 않는다", () => {
+  const flip = S.demo(T0).map((s) => ({ ...s, ax: -s.ax, ay: -s.ay }));
+  const r = W.run(flip, S.OPT);
+  assert.equal(r.count, 4); assert.equal(r.candidates.length, 1);
+  assert.equal(W.run(flip, { ...S.OPT, dir: 1 }).candidates.length, 0, "원래 방향만 보면 못 잡음");
+});
+
 test("꺼져 있으면 시계 후보는 받지 않고, 가상 시계(sim)는 시험용으로 받는다", () => {
   assert.equal(S.add({ on: false }, { t: T0, n: 3, src: "watch" }, T0 + 1000).item, null);
   assert.ok(S.add({ on: false }, { t: T0, n: 3, src: "sim" }, T0 + 1000).item);
