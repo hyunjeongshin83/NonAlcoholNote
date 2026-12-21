@@ -15,6 +15,15 @@ test("가상 시계: 시계를 반대로 차도(x 축 뒤집힘) 같은 후보�
   assert.equal(W.run(flip, { ...S.OPT, dir: 1 }).candidates.length, 0, "원래 방향만 보면 못 잡음");
 });
 
+test("두 방향: 반대 방향으로 내려 쉬는 동작이 끼어도 한 방향의 마시기 동작 이음이 끊기지 않는다 (Codex #45)", () => {
+  /* 50Hz · −70° 와 +70° 를 1초씩 옮겨 가며 4초씩 머묾 — 한 방향만 보면 10초 간격 동작이 이어져 후보가 나온다 */
+  const s = [], rad = (d) => d * Math.PI / 180; let t = 0;
+  const seg = (from, to, secs) => { for (let k = 0; k < secs * 50; k++) { const a = from + (to - from) * k / (secs * 50); s.push({ t: T0 + t, ax: 9.81 * Math.sin(rad(a)), ay: 0, az: 9.81 * Math.cos(rad(a)) }); t += 20; } };
+  seg(-70, -70, 4); for (let r = 0; r < 6; r++) { seg(-70, 70, 1); seg(70, 70, 4); seg(70, -70, 1); seg(-70, -70, 4); }
+  assert.ok(W.run(s, { ...S.OPT, dir: 1 }).candidates.length >= 1, "한 방향");
+  assert.ok(W.run(s, S.OPT).candidates.length >= 1, "두 방향(기본)도 후보가 나온다");
+});
+
 test("꺼져 있으면 시계 후보는 받지 않고, 가상 시계(sim)는 시험용으로 받는다", () => {
   assert.equal(S.add({ on: false }, { t: T0, n: 3, src: "watch" }, T0 + 1000).item, null);
   assert.ok(S.add({ on: false }, { t: T0, n: 3, src: "sim" }, T0 + 1000).item);
