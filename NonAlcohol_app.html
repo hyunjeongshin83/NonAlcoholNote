@@ -1505,9 +1505,9 @@ html.big body{zoom:1.18;}
           document.documentElement.classList.toggle("big", st.big); $("p_big").checked = st.big;
         }
         if(!save()){ st = JSON.parse(before); return; }   // 저장이 안 됐으면 사진도 지우지 않는다
-        try{ if(o.intake && window.Intake){ iSave(window.Intake.merge(iLoad(), o.intake)); renderIntake(); } }catch(e){}
+        var inLost = false; try{ if(o.intake && window.Intake){ inLost = !iSave(window.Intake.merge(iLoad(), o.intake)); renderIntake(); } }catch(e){ inLost = true; }   /* 탄산·단 것·맥박이 저장되지 않았으면 알린다 (Codex #46) */
         try{ if(o.watch && window.WatchSense){ wSave(window.WatchSense.merge(wLoad(), o.watch)); renderWatch(); } }catch(e){}   /* 시계 물음·답도 합친다 (켜기 설정은 이 기기 것) */
-        renderLogs(); renderMedia(); show(st.start ? "home" : "setup"); toast("기록 "+added+"건을 가져왔어요");
+        renderLogs(); renderMedia(); show(st.start ? "home" : "setup"); toast("기록 "+added+"건을 가져왔어요" + (inLost ? ". 탄산음료·단 것·맥박 기록은 저장 공간이 모자라 가져오지 못했어요" : ""));
       }catch(e){ toast("금주노트 파일이 아니에요"); }
       $("x_file").value = "";
     };
