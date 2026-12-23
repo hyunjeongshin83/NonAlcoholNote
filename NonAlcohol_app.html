@@ -445,7 +445,7 @@ html.big body{zoom:1.18;}
       <div class="sect" style="margin-top:14px;font-size:1rem">하루 평균 갈망 (0~10)</div>
       <div id="g_cr" style="margin-top:4px"></div>
       <p class="disc" id="g_note" style="text-align:left"></p>
-      <details class="numtbl"><summary>숫자로 보기</summary><table><thead><tr><th scope="col">날짜</th><th scope="col">넘김</th><th scope="col">마심</th><th scope="col">알코올 g</th><th scope="col">갈망</th><th scope="col">맥박</th></tr></thead><tbody id="g_tbl"></tbody></table></details>
+      <details class="numtbl"><summary>숫자로 보기</summary><table><thead><tr><th scope="col">날짜</th><th scope="col">넘김</th><th scope="col">마심</th><th scope="col">알코올 g</th><th scope="col">갈망</th><th scope="col" id="g_hrh">안정 시 맥박</th></tr></thead><tbody id="g_tbl"></tbody></table></details>
     </div>
     <div class="card" id="g_hr_card" hidden>
       <div class="sect" id="g_hr_t">안정 시 맥박과 전날 술</div>
@@ -1190,7 +1190,7 @@ html.big body{zoom:1.18;}
       var days = [], idx = {}, prevDrink = {};
       for(var i = n; i >= 0; i--){   // 맨 앞 하루(i = n)는 「전날」 판단에만 쓰고 그리지 않는다
         var d = new Date(now); d.setHours(0,0,0,0); d.setDate(d.getDate() - i);
-        var o = {key:dk(d.getTime()), t0:d.getTime(), urge:0, drink:0, g:0, unk:0, cr:null, rest:null, hr:null, prev:null, _cs:0, _cn:0, _pt:-1};
+        var o = {key:dk(d.getTime()), t0:d.getTime(), urge:0, drink:0, g:0, unk:0, cr:null, rest:null, hr:null, prev:null, _cs:0, _cn:0, _pt:{}};
         idx[o.key] = o; days.push(o);
       }
       (logs || []).forEach(function(l){
@@ -1199,8 +1199,8 @@ html.big body{zoom:1.18;}
         if(isNum(l.cr)){ o._cs += l.cr; o._cn++; }
       });
       (pulses || []).forEach(function(p){
-        if(!p || p.k !== "pulse" || !isNum(p.t) || p.t > now) return; var o = idx[dk(p.t)]; if(!o || p.t < o._pt) return;
-        o._pt = p.t; o.rest = isNum(p.rest) ? p.rest : null; o.hr = isNum(p.hr) ? p.hr : null;
+        if(!p || p.k !== "pulse" || !isNum(p.t) || p.t > now) return; var o = idx[dk(p.t)]; if(!o) return;
+        ["rest", "hr"].forEach(function(f){ if(isNum(p[f]) && (!(f in o._pt) || p.t > o._pt[f])){ o._pt[f] = p.t; o[f] = p[f]; } });   // 값마다 그날 마지막으로 읽힌 것 — 안정 시 맥박이 빠진 나중 읽기가 앞선 값을 지우지 않게 (Codex #47)
       });
       days.forEach(function(o, i){
         o.g = r1(o.g); if(o._cn) o.cr = r1(o._cs / o._cn); o.crn = o._cn; delete o._cs; delete o._cn; delete o._pt;
@@ -1250,9 +1250,10 @@ html.big body{zoom:1.18;}
     $("g_cr").innerHTML = anyC ? NTrend.lineSvg(days, "cr", 0, 10, "최근 28일 날짜별 평균 갈망(0에서 10) 점 그래프", false) : '<p class="sub" style="color:var(--d3)">갈망을 적은 기록이 쌓이면 그려 드려요</p>';
     var drinkDays = days.filter(function(d){ return d.drink; }).length, unk = days.reduce(function(a, d){ return a + d.unk; }, 0);
     $("g_note").textContent = "최근 28일 중 마신 기록이 있는 날 "+drinkDays+"일"+(unk ? " (술 종류를 모르는 기록 "+unk+"건은 g 에서 빠졌어요)" : "")+". 남긴 기록만 그린 것이라 기록하지 않은 날은 비어 보여요. 알코올 g 은 대표 분량으로 계산한 대략값이에요.";
-    $("g_tbl").innerHTML = days.slice().reverse().filter(function(d){ return d.urge || d.drink || d.rest != null || d.hr != null; }).map(function(d){ var t = new Date(d.t0);
-      return '<tr><td>'+(t.getMonth()+1)+'/'+t.getDate()+'</td><td>'+d.urge+'</td><td>'+d.drink+'</td><td>'+(d.drink ? (d.unk ? (d.g ? d.g+"+" : "?") : d.g) : "—")+'</td><td>'+(d.cr == null ? "—" : d.cr)+'</td><td>'+(d.rest != null ? d.rest : (d.hr != null ? d.hr : "—"))+'</td></tr>'; }).join("") || '<tr><td colspan="6" style="text-align:left;color:var(--d3)">아직 기록이 없어요</td></tr>';
-    var key = days.some(function(d){ return d.rest != null; }) ? "rest" : (days.some(function(d){ return d.hr != null; }) ? "hr" : null);
+    var key = days.some(function(d){ return d.rest != null; }) ? "rest" : (days.some(function(d){ return d.hr != null; }) ? "hr" : null);   // 표도 그래프와 같은 지표만 — 두 맥박을 한 칸에 섞지 않는다 (Codex #47)
+    $("g_hrh").textContent = key === "hr" ? "평균 맥박" : "안정 시 맥박";
+    $("g_tbl").innerHTML = days.slice().reverse().filter(function(d){ return d.urge || d.drink || (key && d[key] != null); }).map(function(d){ var t = new Date(d.t0);
+      return '<tr><td>'+(t.getMonth()+1)+'/'+t.getDate()+'</td><td>'+d.urge+'</td><td>'+d.drink+'</td><td>'+(d.drink ? (d.unk ? (d.g ? d.g+"+" : "?") : d.g) : "—")+'</td><td>'+(d.cr == null ? "—" : d.cr)+'</td><td>'+(key && d[key] != null ? d[key] : "—")+'</td></tr>'; }).join("") || '<tr><td colspan="6" style="text-align:left;color:var(--d3)">아직 기록이 없어요</td></tr>';
     $("g_hr_card").hidden = !key; if(!key) return;
     $("g_hr_t").textContent = key === "rest" ? "안정 시 맥박과 전날 술" : "맥박과 전날 술";
     $("g_hr_sub").textContent = (key === "rest" ? "「맥박 읽어 오기」로 가져온 그날 마지막 안정 시 맥박(회/분)이에요." : "시계에 안정 시 맥박이 없어, 읽기 직전 6시간 평균 맥박(회/분)을 그렸어요. 움직임이 섞여 들쭉날쭉해요.")+" 전날 마신 날은 코랄 네모, 전날 안 마신 날은 초록 원이에요.";

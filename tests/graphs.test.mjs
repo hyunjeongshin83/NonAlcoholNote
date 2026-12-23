@@ -7,12 +7,12 @@ const at = (d, hh = 12) => new Date(2026, 11, d, hh).getTime(), now = at(23, 15)
 const g = (b, n) => b === "소주" ? 6.7 * n : null;
 test("4주 그래프: 날짜별 마심·넘김·알코올 g·갈망 · 맥박은 그날 마지막 값 · 전날 마심/안 마심/모름", () => {
 const logs = [{t: at(20, 21), kind: "drink", bev: "소주", cups: 3, cr: 8}, {t: at(20, 9), kind: "urge", cr: 4}, {t: at(21, 20), kind: "drink", bev: null, cups: 2}];
-const pul = [{k:"pulse", t: at(21, 7), hr: 80, rest: 66}, {k:"pulse", t: at(21, 8), hr: 82, rest: 68}, {k:"pulse", t: at(19, 7), hr: 70, rest: 58}];
+const pul = [{k:"pulse", t: at(21, 7), hr: 80, rest: 66}, {k:"pulse", t: at(21, 8), hr: 82, rest: 68}, {k:"pulse", t: at(21, 9), hr: 90, rest: null}, {k:"pulse", t: at(19, 7), hr: 70, rest: 58}];
 const d = NTrend.daily(logs, pul, now, 7, g, at(18, 0) - 12*36e5);
 assert.equal(d.length, 7); assert.equal(d[6].key, "2026-12-23");
 const d20 = d.find(x => x.key === "2026-12-20"), d21 = d.find(x => x.key === "2026-12-21"), d22 = d.find(x => x.key === "2026-12-22");
 assert.equal(d20.drink, 1); assert.equal(d20.urge, 1); assert.equal(d20.g, 20.1); assert.equal(d20.cr, 6);
-assert.equal(d21.rest, 68, "그날 마지막 값"); assert.equal(d21.prev, "drank"); assert.equal(d21.unk, 1); assert.equal(d22.prev, "drank");
+assert.equal(d21.rest, 68, "안정 시 맥박이 빠진 나중 읽기가 앞선 값을 지우지 않음"); assert.equal(d21.hr, 90, "평균 맥박은 그날 마지막 값"); assert.equal(d21.prev, "drank"); assert.equal(d21.unk, 1); assert.equal(d22.prev, "drank");
 assert.equal(d.find(x => x.key === "2026-12-19").prev, "dry");
 assert.equal(d[0].prev, null, "기록 시작 전 날은 모름");
 assert.equal(NTrend.compare(d, "rest").ok, false);
