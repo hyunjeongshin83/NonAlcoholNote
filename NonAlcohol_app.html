@@ -165,6 +165,14 @@ html{scroll-padding-top:calc(var(--header-h) + 8px);scroll-padding-bottom:calc(v
 .legend{display:flex;gap:14px;font-size:0.7812rem;color:var(--d3);margin-top:6px;}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:4px;background:var(--g2);}
 .legend i.slip{background:var(--coral);}
+.legend i.sq{background:var(--coral);box-shadow:inset 0 0 0 1px var(--ink);border-radius:0;}
+.legend i.free{background:var(--g6);border-radius:50%;}
+.legend i.none{background:#fff;border:1.5px solid var(--d3);border-radius:50%;}
+.numtbl{margin-top:8px;font-size:0.8125rem;color:var(--d2);}
+.numtbl summary{min-height:44px;display:flex;align-items:center;font-weight:800;color:var(--g6);cursor:pointer;}
+.numtbl table{width:100%;border-collapse:collapse;}
+.numtbl th,.numtbl td{padding:4px 2px;text-align:right;border-bottom:1px solid var(--line);}
+.numtbl th:first-child,.numtbl td:first-child{text-align:left;}
 .rank{list-style:none;}
 .rank li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:0.9688rem;color:var(--ink);}
 .rank li:last-child{border-bottom:none;}
@@ -377,6 +385,7 @@ html.big body{zoom:1.18;}
         <div class="fld"><label id="l_mood_lb">그때 기분은요?</label><div class="chips" id="l_mood" role="group" aria-labelledby="l_mood_lb"></div></div>
         <div class="fld"><label id="l_trig_lb">어떤 상황이었나요? (여러 개)</label><div class="chips" id="l_trig" role="group" aria-labelledby="l_trig_lb"></div></div>
         <div class="fld" id="l_cope_box"><label id="l_cope_lb">어떻게 넘겼나요? (여러 개)</label><div class="chips" id="l_cope" role="group" aria-labelledby="l_cope_lb"></div></div>
+        <div class="fld" id="l_when_f"><label id="l_when_lb">언제였나요? <span style="font-weight:500">(늦게 적을 때만 골라 주세요 · 고르지 않으면 지금)</span></label><div class="chips" id="l_when" role="group" aria-labelledby="l_when_lb"></div></div>
         <button class="btn" id="l_save">기록하기</button>
         <div class="tipcard" id="l_tip"><div class="t" id="l_tip_t"></div><div class="d" id="l_tip_d"></div><button type="button" class="btn ghost sm" id="l_tip_help" style="display:none;margin-top:10px">힘들면 도움받기 보기</button></div>
       </div>
@@ -428,6 +437,23 @@ html.big body{zoom:1.18;}
       <ul class="sr" id="t_sr" aria-label="지난 7일 하루별 마신 순수 알코올"></ul>
       <div class="legend"><span><i></i>순수 알코올(g)</span><span><i class="slip"></i>마신 날</span></div>
       <div class="kv"><div><b id="t_dry7">0일</b><span>지난 7일 중 술 없는 날(오늘 제외 · 기록 시작 뒤)</span></div><div><b id="t_cups7">0g</b><span>지난 7일 마신 순수 알코올(대략)</span></div></div>
+    </div>
+    <div class="card" id="g_card">
+      <div class="sect">4주 그래프</div>
+      <p class="sub" style="margin-top:4px">하루하루 마신 순수 알코올(g, 대략)이에요. 술 종류를 모르는 날은 낮은 막대로만 표시해요.</p>
+      <div id="g_bars" style="margin-top:8px"></div>
+      <div class="sect" style="margin-top:14px;font-size:1rem">하루 평균 갈망 (0~10)</div>
+      <div id="g_cr" style="margin-top:4px"></div>
+      <p class="disc" id="g_note" style="text-align:left"></p>
+      <details class="numtbl"><summary>숫자로 보기</summary><table><thead><tr><th scope="col">날짜</th><th scope="col">넘김</th><th scope="col">마심</th><th scope="col">알코올 g</th><th scope="col">갈망</th><th scope="col" id="g_hrh">안정 시 맥박</th></tr></thead><tbody id="g_tbl"></tbody></table></details>
+    </div>
+    <div class="card" id="g_hr_card" hidden>
+      <div class="sect" id="g_hr_t">안정 시 맥박과 전날 술</div>
+      <p class="sub" id="g_hr_sub" style="margin-top:4px"></p>
+      <div id="g_hr" style="margin-top:8px"></div>
+      <div class="legend"><span><i class="free"></i>전날 안 마심</span><span><i class="sq"></i>전날 마심</span><span><i class="none"></i>그 밖</span></div>
+      <p class="sub" id="g_hr_cmp" style="color:var(--ink)"></p>
+      <p class="disc" style="text-align:left">숫자만 보여 드려요. 잠·운동·카페인·스트레스·감기도 맥박을 바꾸니 술 때문이라고 단정할 수는 없어요. 진단이 아니에요. 나의 평소 값과 견줘 보는 용도예요.</p>
     </div>
     <div class="card"><div class="sect">기록에 많이 나온 상황</div><ol class="rank" id="t_trig"></ol></div>
     <div class="card"><div class="sect">기록에 많이 나온 기분</div><ol class="rank" id="t_mood"></ol></div>
@@ -685,7 +711,9 @@ html.big body{zoom:1.18;}
     if(!l || typeof l !== "object" || typeof l.t !== "number" || !isFinite(l.t)) return null;
     var kind = l.kind === "drink" ? "drink" : "urge", cups = kind === "drink" ? Math.min(40, Math.max(1, Math.round(+l.cups || 1))) : 0;
     var cr = (typeof l.cr === "number" && isFinite(l.cr) && l.cr >= 0 && l.cr <= 10) ? Math.round(l.cr) : null, bev = (kind === "drink" && bevOf(l.bev)) ? l.bev : null;
-    return {v:1, t:l.t, kind:kind, cups:cups, cr:cr, bev:bev, lv: cr != null ? lvOfCr(cr) : (LV.indexOf(l.lv) >= 0 ? l.lv : null), mood: MOOD.indexOf(l.mood) >= 0 ? l.mood : null, trig: cleanList(l.trig), cope: cleanList(l.cope)};
+    var o = {v:1, t:l.t, kind:kind, cups:cups, cr:cr, bev:bev, lv: cr != null ? lvOfCr(cr) : (LV.indexOf(l.lv) >= 0 ? l.lv : null), mood: MOOD.indexOf(l.mood) >= 0 ? l.mood : null, trig: cleanList(l.trig), cope: cleanList(l.cope)};
+    if(typeof l.rt === "number" && isFinite(l.rt) && l.rt > l.t && l.rt - l.t <= 2*864e5) o.rt = Math.round(l.rt);   // 늦게 적은 기록의 「적은 순간」(2026-12-23) — 없으면 칸이 없다(옛 기록 모양 그대로)
+    return o;
   }
   function cleanAttempts(a){ return Array.isArray(a) ? a.filter(function(x){ return x && typeof x.start === "number" && typeof x.end === "number"; }).slice(0, 200).map(function(x){ return {start:x.start, end:x.end}; }) : []; }
   function blank(){ return {v:1, goal:null, start:null, freq:3, price:30000, reason:"", logs:[], attempts:[], big:false, media:[]}; }
@@ -823,6 +851,12 @@ html.big body{zoom:1.18;}
     $("l_cups_lb").textContent = "마신 "+b.u+" 수";
     $("l_g").textContent = "대표 분량("+b.ml+"ml · "+b.abv+"%) 기준 순수 알코올 약 "+gramsOf(b.k, n)+"g (음료마다 달라요)"; }
   $("l_bev").onchange = bevHint; $("l_cups").oninput = bevHint; bevHint();
+  // 언제였나요 (2026-12-23 · 대표님 요청 「일기형 기록을 과학적 데이터로」) — 늦게 적으면 t 는 그때, rt 는 적은 순간. 고르지 않으면 예전처럼 지금
+  var WHEN = [["지금",0],["15분 전",15],["30분 전",30],["1시간 전",60],["2시간 전",120],["어젯밤",-1]];
+  var whenC = chips("l_when", WHEN.map(function(w){ return w[0]; }), false);
+  function whenAt(now){ var w = whenC.get(), it = null; WHEN.forEach(function(x){ if(x[0] === w) it = x; }); if(!it || !it[1]) return now;
+    if(it[1] < 0){ var d = new Date(now); d.setDate(d.getDate() - 1); d.setHours(22, 0, 0, 0); return d.getTime(); }   // 어젯밤 = 어제 22시로 (아침에 지난밤 술을 적는 일이 많아서)
+    return now - it[1] * 60000; }
   $("l_save").onclick = function(){
     var k = kindC.get(); if(!k) return toast("어땠는지 골라 주세요");
     if(crC.get() == null) return toast("얼마나 당겼는지 골라 주세요");
@@ -830,11 +864,13 @@ html.big body{zoom:1.18;}
     var drank = k === KINDS[1], cups = drank ? Math.min(40, Math.max(1, Math.round(+$("l_cups").value || 1))) : 0;
     if(logWid){ var wsNow = wLoad(), wIt = null; if(wsNow) wsNow.items.forEach(function(x){ if(x.id === logWid) wIt = x; }); if(!wIt || wIt.ans){ wLeaveLog(); renderWatch(); toast("이 시계 물음은 다른 화면에서 이미 답했어요"); return; } }   /* 다른 탭이 먼저 저장했으면 같은 일을 두 번 적지 않는다 (Codex) */
     if(logAt && logSim){ wAnswerId(logWid, "yes"); wLeaveLog(); renderWatch(); toast("가상 시계 시험이라 기록에는 남기지 않았어요"); return; }   /* 시험 답이 통계·상담 파일·연구 파일에 섞이지 않게 */
-    var cr = +crC.get(), r = {v:1, t:(logAt || Date.now()), kind: drank ? "drink" : "urge", cups: cups, bev: drank ? $("l_bev").value : null, cr: cr, lv: lvOfCr(cr), mood: moodC.get(), trig: trigC.get().slice(), cope: drank ? [] : copeC.get().slice()};
-    var ix = 0; if(logAt){ while(ix < st.logs.length && st.logs[ix].t > r.t) ix++; }   // 시계가 본 지난 시각 — 최근 순 목록의 제자리에
+    var now0 = Date.now(), tw = logAt ? logAt : whenAt(now0);
+    var cr = +crC.get(), r = {v:1, t:tw, kind: drank ? "drink" : "urge", cups: cups, bev: drank ? $("l_bev").value : null, cr: cr, lv: lvOfCr(cr), mood: moodC.get(), trig: trigC.get().slice(), cope: drank ? [] : copeC.get().slice()};
+    if(!logAt && tw !== now0) r.rt = now0;   // 적은 순간 — 그때와 적은 때의 차이를 나중에 볼 수 있게
+    var ix = 0; if(logAt || r.rt){ while(ix < st.logs.length && st.logs[ix].t > r.t) ix++; }   // 시계가 본(또는 고른) 지난 시각 — 최근 순 목록의 제자리에
     st.logs.splice(ix, 0, r); if(!save()){ var k = st.logs.indexOf(r); if(k >= 0) st.logs.splice(k, 1); return; }   /* 저장 중에 다른 탭 기록이 합쳐져 순서가 바뀌어도 넣은 그 기록만 뺀다 */
     if(logWid){ var wa = r.kind === "drink" ? "yes" : "no"; if(!wAnswerId(logWid, wa)) wOwed[logWid] = wa;   /* 「넘겼어요」로 바꿔 저장했으면 「아니에요」로 */ logAt = null; logSim = false; logWid = null; $("l_at").hidden = true; renderWatch(); }   /* 기록이 남은 뒤에야 물음에 「마셨어요」로 답한 것으로 */
-    kindC.reset(); crC.reset(); moodC.reset(); trigC.reset(); copeC.reset(); $("l_cups_box").style.display = "none"; $("l_cope_box").style.display = "";
+    kindC.reset(); crC.reset(); moodC.reset(); trigC.reset(); copeC.reset(); whenC.reset(); $("l_when_f").hidden = false; $("l_cups_box").style.display = "none"; $("l_cope_box").style.display = "";
     renderLogs(); afterLog(r); toast("기록했어요");
   };
   function afterLog(r){
@@ -851,7 +887,7 @@ html.big body{zoom:1.18;}
       var d = new Date(l.t), when = (d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
       var bv = bevOf(l.bev), head = l.kind === "drink" ? "마셨어요 · "+(bv ? bv.k+" "+l.cups+bv.u+" · 약 "+gramsOf(bv.k, l.cups)+"g" : l.cups+"잔") : "넘겼어요";
       var meta = [l.cr != null && "갈망 "+l.cr, l.mood && "기분 "+l.mood].concat(l.trig || []).concat(l.cope || []).filter(Boolean).join(" · ");
-      return '<li><span class="lv'+(l.lv === LV[2] ? " hi" : "")+'">'+(l.cr != null ? esc(l.cr) : esc(l.lv||""))+'</span><div class="body">'+esc(head)+'<div class="meta">'+esc(when)+(meta ? " · "+esc(meta) : "")+'</div></div><button class="del" data-i="'+i+'" aria-label="이 기록 지우기">×</button></li>';
+      return '<li><span class="lv'+(l.lv === LV[2] ? " hi" : "")+'">'+(l.cr != null ? esc(l.cr) : esc(l.lv||""))+'</span><div class="body">'+esc(head)+'<div class="meta">'+esc(when)+(meta ? " · "+esc(meta) : "")+(l.rt ? " · 나중에 적음" : "")+'</div></div><button class="del" data-i="'+i+'" aria-label="이 기록 지우기">×</button></li>';
     }).join("");
   }
   $("l_list").onclick = function(e){
@@ -1142,6 +1178,88 @@ html.big body{zoom:1.18;}
     $("t_sr").innerHTML = cols.map(function(c){ return "<li>"+(c.d.getMonth()+1)+"월 "+c.d.getDate()+"일 "+(c.a.n ? amtText(c.a) : (c.tracked ? "마시지 않음" : "기록 전"))+"</li>"; }).join("");
     $("t_cups7").textContent = amtText(sumAmt(all)); $("t_dry7").textContent = dry+"일";
     rank("t_trig", "trig"); rank("t_mood", "mood");
+    try{ renderGraphs(Date.now()); }catch(e){ $("g_card").hidden = true; $("g_hr_card").hidden = true; }   // 그래프가 틀려도 위 통계는 남게
+  }
+  // ── 4주 그래프 · 맥박 그래프 (2026-12-23 · 대표님 요청 「그래프 기록 디스플레이」) — 숫자로만 그리고 좋고 나쁨을 말하지 않는다.
+  // 맥박은 「전날 마셨는지」로 나눈다: 술은 그날 밤 잠자는 동안 맥박을 올리고 심박변이를 낮춘다는 연구(핀란드 직장인 4,098명 · 웨어러블 2만 명)가 있어서. 관련성일 뿐 원인 판정이 아니다.
+  var NTrend = (function(){
+    function isNum(x){ return typeof x === "number" && isFinite(x); }
+    function dk(t){ var d = new Date(t); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+    function r1(x){ return Math.round(x * 10) / 10; }
+    function daily(logs, pulses, now, n, gOf, from){
+      var days = [], idx = {}, prevDrink = {};
+      for(var i = n; i >= 0; i--){   // 맨 앞 하루(i = n)는 「전날」 판단에만 쓰고 그리지 않는다
+        var d = new Date(now); d.setHours(0,0,0,0); d.setDate(d.getDate() - i);
+        var o = {key:dk(d.getTime()), t0:d.getTime(), urge:0, drink:0, g:0, unk:0, cr:null, rest:null, hr:null, prev:null, _cs:0, _cn:0, _pt:{}};
+        idx[o.key] = o; days.push(o);
+      }
+      (logs || []).forEach(function(l){
+        if(!l || !isNum(l.t) || l.t > now) return; var o = idx[dk(l.t)]; if(!o) return;
+        if(l.kind === "drink"){ o.drink++; var g = gOf(l.bev, l.cups || 0); if(isNum(g)) o.g += g; else o.unk++; } else o.urge++;
+        if(isNum(l.cr)){ o._cs += l.cr; o._cn++; }
+      });
+      (pulses || []).forEach(function(p){
+        if(!p || p.k !== "pulse" || !isNum(p.t) || p.t > now) return; var o = idx[dk(p.t)]; if(!o) return;
+        ["rest", "hr"].forEach(function(f){ if(isNum(p[f]) && (!(f in o._pt) || p.t > o._pt[f])){ o._pt[f] = p.t; o[f] = p[f]; } });   // 값마다 그날 마지막으로 읽힌 것 — 안정 시 맥박이 빠진 나중 읽기가 앞선 값을 지우지 않게 (Codex #47)
+      });
+      days.forEach(function(o, i){
+        o.g = r1(o.g); if(o._cn) o.cr = r1(o._cs / o._cn); o.crn = o._cn; delete o._cs; delete o._cn; delete o._pt;
+        var pv = days[i - 1]; if(pv) o.prev = pv.drink > 0 ? "drank" : (isNum(from) && pv.t0 >= from ? "dry" : null);   // 기록을 시작하기 전 날은 마셨는지 모른다
+      });
+      return days.slice(1);
+    }
+    function stat(xs){ if(!xs.length) return {mean:null, n:0}; var s = 0; xs.forEach(function(x){ s += x; }); return {mean:r1(s / xs.length), n:xs.length}; }
+    function compare(days, key){ var a = [], b = []; days.forEach(function(d){ if(!isNum(d[key])) return; if(d.prev === "dry") a.push(d[key]); else if(d.prev === "drank") b.push(d[key]); }); var x = stat(a), y = stat(b); return {dry:x, drank:y, ok:x.n >= 3 && y.n >= 3}; }
+    var W = 320, L = 28, R = 312;
+    function xOf(i, n){ return L + (R - L) * (i + 0.5) / n; }
+    function frame(days, H, bot, top, hi, lo){
+      var g = '<line x1="'+L+'" y1="'+bot+'" x2="'+R+'" y2="'+bot+'" stroke="var(--line)" stroke-width="1"/>';
+      g += '<text x="'+(L-4)+'" y="'+(top+4)+'" text-anchor="end" font-size="11.5" fill="var(--d3)">'+hi+'</text><text x="'+(L-4)+'" y="'+bot+'" text-anchor="end" font-size="11.5" fill="var(--d3)">'+lo+'</text>';
+      days.forEach(function(d, i){ if((days.length - 1 - i) % 7 === 0){ var t = new Date(d.t0); g += '<text x="'+xOf(i, days.length).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11.5" fill="var(--d3)" font-weight="700">'+(t.getMonth()+1)+'/'+t.getDate()+'</text>'; } });
+      return g;
+    }
+    function svg(H, label, g){ return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+label+'" focusable="false">'+g+'</svg>'; }
+    function barsSvg(days, label){
+      var n = days.length, H = 150, top = 10, bot = 124, mx = 1; days.forEach(function(d){ if(d.g > mx) mx = Math.ceil(d.g); });
+      var bw = Math.max(2, (R - L) / n - 3), g = frame(days, H, bot, top, mx+"g", "0");
+      days.forEach(function(d, i){ if(!d.drink) return; var h = d.g ? Math.max(4, (bot - top) * d.g / mx) : 4;
+        g += '<rect x="'+(xOf(i, n) - bw / 2).toFixed(1)+'" y="'+(bot - h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="var(--coral)" stroke="var(--ink)" stroke-width="0.75"/>'; });   // 코랄은 흰 바탕 2.67:1 이라 --ink 테두리로 3:1 을 넘긴다 (금연노트 pro/ 와 같음)
+      return svg(H, label, g);
+    }
+    function lineSvg(days, key, lo, hi, label, typed){
+      var n = days.length, H = 150, top = 12, bot = 124, pts = [];
+      days.forEach(function(d, i){ if(isNum(d[key])) pts.push({i:i, v:d[key], ty:typed ? d.prev : null}); });
+      if(!pts.length) return "";
+      if(lo == null){ lo = Math.floor(Math.min.apply(null, pts.map(function(p){ return p.v; })) - 2); hi = Math.ceil(Math.max.apply(null, pts.map(function(p){ return p.v; })) + 2); }
+      function yOf(v){ return bot - (bot - top) * (v - lo) / (hi - lo); }
+      var g = frame(days, H, bot, top, hi, lo);
+      if(pts.length > 1) g += '<polyline fill="none" stroke="var(--d3)" stroke-width="1.2" stroke-dasharray="3 3" points="'+pts.map(function(p){ return xOf(p.i, n).toFixed(1)+","+yOf(p.v).toFixed(1); }).join(" ")+'"/>';
+      pts.forEach(function(p){ var x = xOf(p.i, n), y = yOf(p.v);
+        if(p.ty === "drank") g += '<rect x="'+(x-4.5).toFixed(1)+'" y="'+(y-4.5).toFixed(1)+'" width="9" height="9" fill="var(--coral)" stroke="var(--ink)" stroke-width="1"/>';   // 전날 마심은 네모 — 색만으로 가르지 않게
+        else g += '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4.5" fill="'+(p.ty === "dry" || !typed ? "var(--g6)" : "#fff")+'" stroke="'+(p.ty === "dry" || !typed ? "#fff" : "var(--d3)")+'" stroke-width="1.5"/>'; });
+      return svg(H, label, g);
+    }
+    return {daily:daily, compare:compare, barsSvg:barsSvg, lineSvg:lineSvg};
+  })();
+  function renderGraphs(now){
+    var I = window.Intake, s = I ? iLoad() : null, pulses = s ? s.items : [];
+    var from = st.start ? dayStart(trackStart()) : null, days = NTrend.daily(st.logs, pulses, now, 28, gramsOf, from);
+    $("g_card").hidden = false;
+    var anyD = days.some(function(d){ return d.drink; }), anyC = days.some(function(d){ return d.cr != null; });
+    $("g_bars").innerHTML = anyD ? NTrend.barsSvg(days, "최근 28일 날짜별 마신 순수 알코올 막대 그래프. 같은 값은 아래 「숫자로 보기」 표에 있어요") : '<p class="sub" style="color:var(--d3)">최근 28일에 마신 기록이 없어요</p>';
+    $("g_cr").innerHTML = anyC ? NTrend.lineSvg(days, "cr", 0, 10, "최근 28일 날짜별 평균 갈망(0에서 10) 점 그래프", false) : '<p class="sub" style="color:var(--d3)">갈망을 적은 기록이 쌓이면 그려 드려요</p>';
+    var drinkDays = days.filter(function(d){ return d.drink; }).length, unk = days.reduce(function(a, d){ return a + d.unk; }, 0);
+    $("g_note").textContent = "최근 28일 중 마신 기록이 있는 날 "+drinkDays+"일"+(unk ? " (술 종류를 모르는 기록 "+unk+"건은 g 에서 빠졌어요)" : "")+". 남긴 기록만 그린 것이라 기록하지 않은 날은 비어 보여요. 알코올 g 은 대표 분량으로 계산한 대략값이에요.";
+    var key = days.some(function(d){ return d.rest != null; }) ? "rest" : (days.some(function(d){ return d.hr != null; }) ? "hr" : null);   // 표도 그래프와 같은 지표만 — 두 맥박을 한 칸에 섞지 않는다 (Codex #47)
+    $("g_hrh").textContent = key === "hr" ? "평균 맥박" : "안정 시 맥박";
+    $("g_tbl").innerHTML = days.slice().reverse().filter(function(d){ return d.urge || d.drink || (key && d[key] != null); }).map(function(d){ var t = new Date(d.t0);
+      return '<tr><td>'+(t.getMonth()+1)+'/'+t.getDate()+'</td><td>'+d.urge+'</td><td>'+d.drink+'</td><td>'+(d.drink ? (d.unk ? (d.g ? d.g+"+" : "?") : d.g) : "—")+'</td><td>'+(d.cr == null ? "—" : d.cr)+'</td><td>'+(key && d[key] != null ? d[key] : "—")+'</td></tr>'; }).join("") || '<tr><td colspan="6" style="text-align:left;color:var(--d3)">아직 기록이 없어요</td></tr>';
+    $("g_hr_card").hidden = !key; if(!key) return;
+    $("g_hr_t").textContent = key === "rest" ? "안정 시 맥박과 전날 술" : "맥박과 전날 술";
+    $("g_hr_sub").textContent = (key === "rest" ? "「맥박 읽어 오기」로 가져온 그날 마지막 안정 시 맥박(회/분)이에요." : "시계에 안정 시 맥박이 없어, 읽기 직전 6시간 평균 맥박(회/분)을 그렸어요. 움직임이 섞여 들쭉날쭉해요.")+" 전날 마신 날은 코랄 네모, 전날 안 마신 날은 초록 원이에요.";
+    $("g_hr").innerHTML = NTrend.lineSvg(days, key, null, null, "최근 28일 날짜별 "+(key === "rest" ? "안정 시 맥박" : "평균 맥박")+" 점 그래프. 같은 값은 위 「숫자로 보기」 표에 있어요", true);
+    var c = NTrend.compare(days, key);
+    $("g_hr_cmp").textContent = c.ok ? "최근 28일 중 전날 안 마신 날 평균 "+c.dry.mean+"회/분("+c.dry.n+"일), 전날 마신 날 평균 "+c.drank.mean+"회/분("+c.drank.n+"일)이에요." : "전날 안 마신 날과 전날 마신 날이 각각 3일 이상 모이면 두 평균을 나란히 보여 드려요. 지금은 "+c.dry.n+"일 · "+c.drank.n+"일이에요.";
   }
 
 
@@ -1165,7 +1283,7 @@ html.big body{zoom:1.18;}
     var held = denom ? Math.round(urge.length / denom * 100) + "%" : "—";
     var urgeN = denom;   // 마신 기록도 당김 세기를 적으므로 「마시고 싶었던 순간」에 함께 센다 (PR #5 Codex P2)
     function trigOf(l){ return okList(l.trig, TRIG); }
-    function rows(){ return logs.map(function(l){ return {t:l.t, kind:(l.kind === "drink" ? "마심" : "넘김"), cr:(typeof l.cr === "number" ? l.cr : ""), lv:(typeof l.cr === "number" ? "" : (LV.indexOf(l.lv) >= 0 ? l.lv : "")), bev:(bevOf(l.bev) ? l.bev : ""), cups:(l.kind === "drink" ? l.cups : ""), g:(l.kind === "drink" && bevOf(l.bev) ? gramsOf(l.bev, l.cups) : ""), mood:(MOOD.indexOf(l.mood) >= 0 ? l.mood : ""), trig:trigOf(l), cope:okList(l.cope, COPE.concat(["5분 버티기"]))}; }); }
+    function rows(){ return logs.map(function(l){ return {t:l.t, kind:(l.kind === "drink" ? "마심" : "넘김"), cr:(typeof l.cr === "number" ? l.cr : ""), lv:(typeof l.cr === "number" ? "" : (LV.indexOf(l.lv) >= 0 ? l.lv : "")), bev:(bevOf(l.bev) ? l.bev : ""), cups:(l.kind === "drink" ? l.cups : ""), g:(l.kind === "drink" && bevOf(l.bev) ? gramsOf(l.bev, l.cups) : ""), mood:(MOOD.indexOf(l.mood) >= 0 ? l.mood : ""), trig:trigOf(l), cope:okList(l.cope, COPE.concat(["5분 버티기"])), late:(typeof l.rt === "number" && l.rt > l.t ? Math.round((l.rt - l.t) / 60000) : "")}; }); }
 
     var crs = logs.filter(function(l){ return typeof l.cr === "number"; }).map(function(l){ return l.cr; });
     var avgCr = crs.length ? (Math.round(crs.reduce(function(a,b){ return a + b; }, 0) / crs.length * 10) / 10) : null;
@@ -1184,10 +1302,10 @@ html.big body{zoom:1.18;}
   }
   function csvCell(v){ var t = String(v == null ? "" : v).replace(/\r?\n/g, " "); if(/^[\s\x00-\x1f]*[=+\-@]/.test(t)) t = "'"+t;  return '"'+t.replace(/"/g,'""')+'"'; }
   $("p_csv").onclick = function(){
-    var r = proSummary().rows(), out = ["날짜,시간대,구분,갈망(0-10),세기(예전 3단계),술 종류,수량(종류별 잔·캔),순수 알코올(g 대략),기분,상황,대처,시계 답"];   // 시계 답은 맨 끝 칸 따로 (Sourcery)
+    var r = proSummary().rows(), out = ["날짜,시간대,구분,갈망(0-10),세기(예전 3단계),술 종류,수량(종류별 잔·캔),순수 알코올(g 대략),기분,상황,대처,시계 답,늦게 적은 분"];   // 시계 답은 맨 끝 칸 따로 (Sourcery) · 늦게 적은 분은 그 뒤에 더함 (2026-12-23 · 앞 칸 순서 그대로)
     var ws = wLoad(); if(ws) window.WatchSense.rows(ws).forEach(function(w){ r.push({ t: w.t, kind: "시계 물음", cr: "", lv: "", bev: "", cups: "", g: "", mood: "", trig: [], cope: [], watch: w.ans }); });   // 시계가 물은 때와 답 (가상 시계는 빼고)
     r.sort(function(a,b){ return a.t - b.t; }).forEach(function(x){ var d = new Date(x.t);
-      out.push([d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2), d.getHours()+"시대", x.kind, x.cr, x.lv, x.bev, x.cups, x.g, x.mood || "", x.trig.join(" / "), x.cope.join(" / "), x.watch || ""].map(csvCell).join(",")); });
+      out.push([d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2), d.getHours()+"시대", x.kind, x.cr, x.lv, x.bev, x.cups, x.g, x.mood || "", x.trig.join(" / "), x.cope.join(" / "), x.watch || "", x.late == null ? "" : x.late].map(csvCell).join(",")); });
     var blob = new Blob(["\ufeff"+out.join("\r\n")], {type:"text/csv;charset=utf-8"});
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "알코올줄이기-요약-"+new Date().toISOString().slice(0,10)+".csv";
     document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast("이름 없는 요약 파일로 내보냈어요");
@@ -1350,12 +1468,12 @@ html.big body{zoom:1.18;}
     if(!p || p.id !== id){ renderWatch(); toast("이 물음은 이미 답했거나 시간이 지났어요"); return null; }
     return p;
   }
-  function wLeaveLog(){ logAt = null; logSim = false; logWid = null; $("l_at").hidden = true; kindC.reset(); crC.reset(); moodC.reset(); trigC.reset(); copeC.reset(); $("l_cups_box").style.display = "none"; $("l_cope_box").style.display = ""; }   /* 시계로 연 기록을 저장하지 않고 떠나면 그 칸을 비운다 — 물음은 답하지 않은 채로 남아 메인에서 다시 물음 */
+  function wLeaveLog(){ logAt = null; logSim = false; logWid = null; $("l_at").hidden = true; kindC.reset(); crC.reset(); moodC.reset(); trigC.reset(); copeC.reset(); whenC.reset(); $("l_when_f").hidden = false; $("l_cups_box").style.display = "none"; $("l_cope_box").style.display = ""; }   /* 시계로 연 기록을 저장하지 않고 떠나면 그 칸을 비운다 — 물음은 답하지 않은 채로 남아 메인에서 다시 물음 */
   $("w_no").onclick = function(){ var p = wCurrent(); if(!p) return; if(!wAnswerId(p.id, "no")){ toast("답을 저장하지 못했어요. 저장 공간을 확인해 주세요"); return; } renderWatch(); toast("알려 주셔서 고마워요"); };
   $("w_yes").onclick = function(){
     var p = wCurrent(); if(!p) return;
     show("log"); kindC.reset(); crC.reset(); moodC.reset(); trigC.reset(); copeC.reset(); $("l_cups_box").style.display = "none"; $("l_cope_box").style.display = "";   /* 앞서 적다 만 칸이 이 기록에 섞이지 않게 */
-    logAt = p.t; logSim = p.src === "sim"; logWid = p.id; var kb = $("l_kind").querySelector('[data-i="1"]'); if(kb) kb.click();   /* 「마셨어요」를 골라 둔다 (잔 수 칸이 열림) */
+    logAt = p.t; logSim = p.src === "sim"; logWid = p.id; whenC.reset(); $("l_when_f").hidden = true;   /* 시계가 본 시각을 쓰므로 「언제였나요」는 숨김 */ var kb = $("l_kind").querySelector('[data-i="1"]'); if(kb) kb.click();   /* 「마셨어요」를 골라 둔다 (잔 수 칸이 열림) */
     $("l_at").textContent = logSim ? "가상 시계 시험이에요. 골라 보고 「기록하기」를 눌러도 기록에는 남지 않아요." : "시계가 본 시각("+wHm(p.t)+")으로 남겨요. 몇 잔이었는지와 그때 기분을 골라 주세요. 마신 날도 기록일 뿐이에요. 이번 시도는 계속돼요."; $("l_at").hidden = false;
   };
   $("w_on").onchange = function(){
