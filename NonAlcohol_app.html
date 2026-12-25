@@ -395,6 +395,12 @@ html.big body{zoom:1.18;}
       <p class="sub">마신 탄산음료와 먹은 단 것을 누를 때마다 하나씩 적어요. 이 기기에만 남고, 연구 자료에는 들어가지 않아요.</p>
       <div class="row2" style="margin-top:12px"><button class="btn ghost" id="in_soda" type="button">탄산음료 1잔</button><button class="btn ghost" id="in_sugar" type="button">단 것 1번</button></div>
       <div class="sub" id="in_today" role="status"></div>
+      <div style="margin-top:14px">
+        <div class="sect">음주 측정기 숫자 적기</div>
+        <p class="sub" style="margin-top:0">음주 측정기를 쓰셨다면 화면에 나온 숫자(혈중알코올농도 %)를 그대로 적어 두세요. 시계·맥박으로는 이 숫자를 잴 수 없어요.</p>
+        <div class="row2" style="margin-top:8px"><input id="in_bac" type="number" inputmode="decimal" min="0" max="0.5" step="0.001" placeholder="예: 0.030" aria-label="음주 측정기 숫자, 퍼센트"><button class="btn ghost" id="in_bac_add" type="button">적기</button></div>
+        <p class="disc" style="text-align:left">이 숫자로 운전해도 되는지 판단하지 마세요. 측정기마다 다르고, 마신 뒤 한동안은 숫자가 더 올라갈 수 있어요. 술을 마신 날은 운전하지 마세요.</p>
+      </div>
       <div id="in_pulse" style="display:none;margin-top:14px">
         <div class="sect">맥박 (안드로이드 앱)</div>
         <p class="sub" style="margin-top:0">시계가 휴대폰 헬스커넥트에 남긴 맥박(있으면 심박 변이도)을 읽어 와요. 숫자만 남기고, 좋다·나쁘다를 말하지 않아요.</p>
@@ -936,6 +942,11 @@ html.big body{zoom:1.18;}
   }
   $("in_soda").onclick = function(){ iAdd({t: Date.now(), k: "soda"}, "탄산음료 1잔을 적었어요"); };
   $("in_sugar").onclick = function(){ iAdd({t: Date.now(), k: "sugar"}, "단 것 1번을 적었어요"); };
+  $("in_bac_add").onclick = function(){   // 측정기 숫자는 적은 그대로만 — 괜찮다·운전해도 된다를 말하지 않는다 (대표님 2026-12-25 「지금 넣기」)
+    var raw = String($("in_bac").value || "").trim().replace(",", "."), v = +raw;
+    if(!raw || !isFinite(v) || v < 0 || v > 0.5) return toast("측정기에 나온 숫자를 0에서 0.5 사이로 적어 주세요 (예: 0.030)");
+    if(iAdd({t: Date.now(), k: "breath", bac: v}, "측정기 숫자 " + (Math.round(v * 1000) / 1000).toFixed(3) + "%를 적었어요")) $("in_bac").value = "";
+  };
   $("in_list").onclick = function(e){
     var b = e.target.closest(".del"); if(!b) return;
     if(!window.confirm("이 기록을 지울까요?")) return;

@@ -17,8 +17,8 @@ test("종류별로 하루·7일 개수를 센다", () => {
   let s = I.clean(null);
   for (const [dt, k] of [[0, "soda"], [1, "soda"], [2, "sugar"], [-3 * 86400000, "soda"], [-9 * 86400000, "sugar"]]) s = I.add(s, { t: T + dt, k }, Math.random()).state;
   const day = new Date(2026, 11, 21).getTime();
-  assert.deepEqual(I.counts(s, day), { soda: 2, sugar: 1, pulse: 0 });
-  assert.deepEqual(I.counts(s, day - 6 * 86400000), { soda: 3, sugar: 1, pulse: 0 });
+  assert.deepEqual(I.counts(s, day), { soda: 2, sugar: 1, pulse: 0, breath: 0 });
+  assert.deepEqual(I.counts(s, day - 6 * 86400000), { soda: 3, sugar: 1, pulse: 0, breath: 0 });
 });
 
 test("셸의 헬스커넥트 요약을 맥박 기록으로 — 값이 없거나 오류면 만들지 않는다", () => {
@@ -51,4 +51,13 @@ test("심박 변이는 있을 때만 남고 옛 기록은 그대로 읽힌다", 
   const s = I.add(I.clean(null), a).state; assert.equal(s.items[0].hrv, 38); assert.match(I.label(s.items[0]), /심박 변이 38ms/);
   const old = I.clean({ v: 1, items: [{ id: "abcd", t: 1e12, k: "pulse", hr: 70, hrN: 2, rest: 60 }] });
   assert.equal("hrv" in old.items[0], false); assert.doesNotMatch(I.label(old.items[0]), /심박 변이/);
+});
+
+test("음주 측정기 숫자: 적은 그대로(소수 셋째 자리) · 범위 밖은 버림 · 판정 말 없음", () => {
+  const a = I.add(I.clean(null), { t: 1e12, k: "breath", bac: 0.0304 });
+  assert.equal(a.item.bac, 0.03); assert.equal(I.label(a.item), "음주 측정기 0.030% (적은 숫자)");
+  assert.equal(I.add(I.clean(null), { t: 1e12, k: "breath", bac: 0.9 }).item, null);
+  assert.equal(I.add(I.clean(null), { t: 1e12, k: "breath", bac: "x" }).item, null);
+  assert.equal(I.counts(a.state, 0).breath, 1);
+  assert.doesNotMatch(I.label(a.item), /안전|괜찮|운전 가능|정상/);
 });
