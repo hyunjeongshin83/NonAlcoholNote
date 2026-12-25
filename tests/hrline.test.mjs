@@ -45,3 +45,12 @@ test("칸이 세 칸 넘게 비면 선을 끊음", () => {
   const d = b.hr.svg.match(/<path d="([^"]+)"/)[1];
   assert.equal((d.match(/M/g) || []).length, 2);
 });
+
+test("혼자 있는 값은 점을 줄여도 모두 찍힌다 (30분 간격 41개)", () => {
+  const now = Date.UTC(2026, 11, 25, 23, 0, 0);
+  const r = H.range("day", now);
+  const hr = []; for (let i = 0; i < 41; i++) hr.push([r.from + 60000 + i * 33 * 60000, 70 + (i % 5)]);
+  const out = H.build({ hr, hrv: [] }, [], null, "day", now);
+  assert.equal(out.hr.stat.n, 41);
+  assert.equal((out.hr.svg.match(/<circle/g) || []).length, 41);
+});

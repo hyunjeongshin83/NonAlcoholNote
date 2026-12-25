@@ -1639,7 +1639,7 @@ html.big body{zoom:1.18;}
   function aSeen(){ try{ var o = JSON.parse(localStorage.getItem(AKEY)); return o && Array.isArray(o.ids) ? o.ids.filter(function(x){ return typeof x === "string" && /^w\d{9,15}$/.test(x); }).slice(-300) : []; }catch(e){ return []; } }
   window.onWatchAnswers = function(arr){
     if(!Array.isArray(arr) || !st.start) return 0;   // 시작하기 전에는 넣지 않는다 (셸이 다음에 다시 넘긴다)
-    var seen = aSeen(), has = {}, logs = 0, ints = 0, I = window.Intake, is = I ? iLoad() : null, now = Date.now();
+    var seen = aSeen(), has = {}, logs = 0, ints = 0, added = [], I = window.Intake, is = I ? iLoad() : null, now = Date.now();
     seen.forEach(function(id){ has[id] = 1; });
     arr.slice(0, 300).forEach(function(x){
       if(!x || typeof x !== "object") return;
@@ -1648,10 +1648,13 @@ html.big body{zoom:1.18;}
       has[id] = 1; seen.push(id);
       if(A_BEV[what]){
         if(st.logs.some(function(l){ return l.t === t && l.kind === "drink"; })) return;
-        var l = cleanLog({t:t, kind:"drink", cups:1, bev:A_BEV[what], trig:[], cope:[]}); if(l){ st.logs.push(l); logs++; }
+        var l = cleanLog({t:t, kind:"drink", cups:1, bev:A_BEV[what], trig:[], cope:[]}); if(l){ st.logs.push(l); added.push(l); logs++; }
       } else if(A_INT[what] && I){ var a = I.add(is, {t:t, k:A_INT[what]}); if(a.item){ is = a.state; ints++; } }
     });
-    if(logs){ st.logs.sort(function(a, b){ return b.t - a.t; }); if(!save()) return 0; }
+    if(logs){
+      st.logs.sort(function(a, b){ return b.t - a.t; });
+      if(!save()){ var at = {}; added.forEach(function(l){ at[l.t] = 1; }); st.logs = st.logs.filter(function(l){ return !(l.kind === "drink" && at[l.t] && added.some(function(a){ return a.t === l.t && a.bev === l.bev; })); }); return 0; }   // 저장 못 하면 넣은 것을 빼야 다음에 다시 넣는다 (손으로 적을 때와 같음)
+    }
     if(ints){ try{ localStorage.setItem(IKEY, JSON.stringify(is)); }catch(e){ toast("탄산·단 것 기록을 저장하지 못했어요"); return 0; } }
     try{ localStorage.setItem(AKEY, JSON.stringify({v:1, ids:seen.slice(-300)})); }catch(e){}
     if(logs || ints){

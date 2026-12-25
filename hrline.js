@@ -81,9 +81,11 @@
     pts.forEach(function (p) { d += (prev && p[0] - prev[0] <= gap ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); prev = p; });
     var col = kind === "hrv" ? "var(--d3)" : "var(--g6)";
     s += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2"' + (kind === "hrv" ? ' stroke-dasharray="5 3"' : '') + ' stroke-linejoin="round"/>';
-    var every = Math.max(1, Math.ceil(pts.length / 40));   // 점은 최대 40개쯤만
+    // 점은 40개쯤만 찍되, 선이 끊긴 앞뒤 점(혼자 있는 값 포함)은 언제나 찍는다 — 선이 없는 값이 사라지지 않게
+    var every = Math.max(1, Math.ceil(pts.length / 40));
     pts.forEach(function (p, i) {
-      if (i % every) return; var x = X(p[0]).toFixed(1), y = Y(p[1]).toFixed(1);
+      var edge = i === 0 || i === pts.length - 1 || p[0] - pts[i - 1][0] > gap || pts[i + 1][0] - p[0] > gap;
+      if (i % every && !edge) return; var x = X(p[0]).toFixed(1), y = Y(p[1]).toFixed(1);
       s += kind === "hrv" ? '<rect x="' + (x - 2.5) + '" y="' + (y - 2.5) + '" width="5" height="5" fill="#fff" stroke="' + col + '" stroke-width="1.5"/>'
                           : '<circle cx="' + x + '" cy="' + y + '" r="2.5" fill="#fff" stroke="' + col + '" stroke-width="1.5"/>';
     });
