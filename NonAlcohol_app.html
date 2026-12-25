@@ -945,11 +945,11 @@ html.big body{zoom:1.18;}
   window.addEventListener("storage", function(e){ if(e.key === IKEY) renderIntake(); if(e.key === HKEY) renderHc(); });
   // ── 안드로이드 헬스(Health Connect) 음주 칸에 남기기 — 안드로이드 앱(셸)에서만, 사람이 켜고 허락한 뒤에만 (대표님 2026-12-25 · 금연노트 AlcoholHealth.kt)
   //    켬/끔만 따로 둔다 (기록 키 nonalcohol.v1 은 그대로). 「마셨어요」로 저장한 그 순간의 기록만 보낸다 — 가져오기·합치기·가상 시계는 보내지 않는다
-  var HKEY = "nonalcohol.hc.v1", hcAsking = false;
+  var HKEY = "nonalcohol.hc.v1", hcAsking = false, hcStop = false;   /* hcStop: 끈 뒤 저장에 실패해도 이 화면에서는 바로 멈춘다 (Codex #49) */
   var HC_TXT = "「마셨어요」로 적은 기록을 휴대폰 헬스 커넥트의 「음주」 칸에도 남겨요. 헬스 커넥트에서 허락한 다른 앱(삼성 헬스 등)도 이 기록을 볼 수 있어요. 여기서 지운 기록은 헬스 커넥트에서 따로 지워야 해요.";
   function hcNative(){ var N = window.Native; return N && typeof N.alcoholHealthState === "function" ? N : null; }
   function hcState(){ var N = hcNative(); try{ return N ? String(N.alcoholHealthState()) : "none"; }catch(e){ return "none"; } }
-  function hcOn(){ try{ return (JSON.parse(localStorage.getItem(HKEY)) || {}).on === true; }catch(e){ return false; } }
+  function hcOn(){ if(hcStop) return false; try{ return (JSON.parse(localStorage.getItem(HKEY)) || {}).on === true; }catch(e){ return false; } }
   function hcSet(on){ try{ localStorage.setItem(HKEY, JSON.stringify({v:1, on:!!on})); return true; }catch(e){ return false; } }
   function renderHc(){
     var s = hcState(), cb = $("in_hc_on"); $("in_hc").style.display = s === "none" ? "none" : "";
@@ -958,7 +958,7 @@ html.big body{zoom:1.18;}
     $("in_hc_d").textContent = HC_TXT; cb.disabled = hcAsking; cb.checked = hcAsking || (hcOn() && s === "granted");
   }
   $("in_hc_on").onchange = function(){
-    if(!this.checked){ hcSet(false); renderHc(); toast("헬스 커넥트에는 남기지 않을게요"); return; }
+    if(!this.checked){ hcStop = true; var saved = hcSet(false); renderHc(); toast(saved ? "헬스 커넥트에는 남기지 않을게요" : "끈 설정을 저장하지 못했어요. 이 화면을 연 동안에는 보내지 않아요. 저장 공간을 확인해 주세요"); return; }
     hcAsking = true; renderHc();
     try{ window.Native.requestAlcoholHealth(); }catch(e){ hcAsking = false; renderHc(); toast("헬스 커넥트를 열지 못했어요"); }
   };
@@ -966,7 +966,7 @@ html.big body{zoom:1.18;}
     r = r || {};
     if(r.perm){
       if(!hcAsking) return; hcAsking = false;
-      if(r.perm === "granted" && hcSet(true)){ renderHc(); toast("이제 「마셨어요」를 헬스 커넥트에도 남겨요"); return; }
+      if(r.perm === "granted" && hcSet(true)){ hcStop = false; renderHc(); toast("이제 「마셨어요」를 헬스 커넥트에도 남겨요"); return; }
       hcSet(false); renderHc(); toast(r.perm === "unsupported" ? "이 휴대폰의 헬스 커넥트에는 「음주」 칸이 없어요" : "헬스 커넥트에서 음주 기록 쓰기를 허용해야 남길 수 있어요"); return;
     }
     if(r.error){ if(r.error === "no-permission"){ hcSet(false); renderHc(); } toast("헬스 커넥트에는 남기지 못했어요. 금주노트 기록은 그대로 있어요"); }
