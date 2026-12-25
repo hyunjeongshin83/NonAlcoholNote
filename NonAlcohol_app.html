@@ -397,7 +397,7 @@ html.big body{zoom:1.18;}
       <div class="sub" id="in_today" role="status"></div>
       <div id="in_pulse" style="display:none;margin-top:14px">
         <div class="sect">맥박 (안드로이드 앱)</div>
-        <p class="sub" style="margin-top:0">시계가 휴대폰 헬스커넥트에 남긴 맥박을 읽어 와요. 숫자만 남기고, 좋다·나쁘다를 말하지 않아요.</p>
+        <p class="sub" style="margin-top:0">시계가 휴대폰 헬스커넥트에 남긴 맥박(있으면 심박 변이도)을 읽어 와요. 숫자만 남기고, 좋다·나쁘다를 말하지 않아요.</p>
         <button class="btn ghost" id="in_hr" type="button">맥박 읽어 오기</button>
       </div>
       <div id="in_hc" style="display:none;margin-top:14px">
@@ -458,7 +458,8 @@ html.big body{zoom:1.18;}
       <div id="g_hr" style="margin-top:8px"></div>
       <div class="legend"><span><i class="free"></i>전날 안 마심</span><span><i class="sq"></i>전날 마심</span><span><i class="none"></i>그 밖</span></div>
       <p class="sub" id="g_hr_cmp" style="color:var(--ink)"></p>
-      <p class="disc" style="text-align:left">숫자만 보여 드려요. 잠·운동·카페인·스트레스·감기도 맥박을 바꾸니 술 때문이라고 단정할 수는 없어요. 진단이 아니에요. 나의 평소 값과 견줘 보는 용도예요.</p>
+      <p class="sub" id="g_hrv_cmp" style="color:var(--ink)" hidden></p>
+      <p class="disc" style="text-align:left">숫자만 보여 드려요. 잠·운동·카페인·스트레스·감기도 맥박과 심박 변이를 바꾸니 술 때문이라고 단정할 수는 없고, 피로도를 재는 것도 아니에요. 진단이 아니에요. 나의 평소 값과 견줘 보는 용도예요.</p>
     </div>
     <div class="card"><div class="sect">기록에 많이 나온 상황</div><ol class="rank" id="t_trig"></ol></div>
     <div class="card"><div class="sect">기록에 많이 나온 기분</div><ol class="rank" id="t_mood"></ol></div>
@@ -475,6 +476,17 @@ html.big body{zoom:1.18;}
       <a href="tel:119"><span class="ic"><svg aria-hidden="true" focusable="false"><use href="#i-phone"/></svg></span><div><b>응급 119</b><span>끊은 뒤 심하게 떨리거나 경련이 일어나거나 의식이 흐릴 때</span></div><span class="go" aria-hidden="true">›</span></a>
       <a href="#pro" data-go="pro"><span class="ic"><svg aria-hidden="true" focusable="false"><use href="#i-record"/></svg></span><div><b>약사·상담자와 함께 보기</b><span>내 기록을 요약해서 보여 줘요 (이 기기 안에서만 계산해요)</span></div><span class="go" aria-hidden="true">›</span></a>
       <p class="sub" style="margin-top:10px">상담은 해당 기관의 전문 인력이 해요. 이 앱은 연결만 도와요. 가까운 보건소·정신건강복지센터의 알코올 상담과 약국 상담도 이용할 수 있어요.</p>
+    </div>
+    <div class="card help" id="rest_card">
+      <div class="sect">마신 뒤 쉬어 갈 곳 찾기</div>
+      <a href="tel:119"><span class="ic"><svg aria-hidden="true" focusable="false"><use href="#i-phone"/></svg></span><div><b>먼저: 응급 119</b><span>토하는 것이 멈추지 않거나, 정신이 흐리거나, 숨쉬기가 이상하면 쉴 곳을 찾지 말고 바로 전화하세요</span></div><span class="go" aria-hidden="true">›</span></a>
+      <p class="sub" style="margin-top:0">괜찮을 때만 아래에서 찾아요. 누르면 지도 앱·사이트가 열리고, 지도가 지금 있는 곳 둘레를 보여 줘요. 이 앱은 위치를 쓰지 않아요. 술을 마신 뒤에는 운전하지 마세요.</p>
+      <a href="https://map.naver.com/p/search/%ED%8E%B8%EC%9D%98%EC%A0%90" target="_blank" rel="noopener"><span class="ic"><svg aria-hidden="true" focusable="false"><use href="#i-health"/></svg></span><div><b>가까운 편의점</b><span>물이나 이온음료를 살 수 있어요</span></div><span class="go" aria-hidden="true">›</span></a>
+      <a href="https://map.naver.com/p/search/%EC%95%BD%EA%B5%AD" target="_blank" rel="noopener"><span class="ic"><svg aria-hidden="true" focusable="false"><use href="#i-health"/></svg></span><div><b>가까운 약국</b><span>속이 쓰리거나 머리가 아프면 약사에게 물어보세요</span></div><span class="go" aria-hidden="true">›</span></a>
+      <a href="https://map.naver.com/p/search/%EB%B3%91%EC%9B%90" target="_blank" rel="noopener"><span class="ic"><svg aria-hidden="true" focusable="false"><use href="#i-health"/></svg></span><div><b>가까운 병원</b><span>진료 시간은 지도에서 확인해 주세요</span></div><span class="go" aria-hidden="true">›</span></a>
+      <a href="https://map.naver.com/p/search/%ED%95%9C%EC%9D%98%EC%9B%90" target="_blank" rel="noopener"><span class="ic"><svg aria-hidden="true" focusable="false"><use href="#i-health"/></svg></span><div><b>가까운 한의원</b><span>진료 시간은 지도에서 확인해 주세요</span></div><span class="go" aria-hidden="true">›</span></a>
+      <a href="https://map.naver.com/p/search/%EB%A7%8C%ED%99%94%EC%B9%B4%ED%8E%98" target="_blank" rel="noopener"><span class="ic"><svg aria-hidden="true" focusable="false"><use href="#i-health"/></svg></span><div><b>가까운 만화카페</b><span>앉아서 쉬어 갈 수 있어요</span></div><span class="go" aria-hidden="true">›</span></a>
+      <a href="https://map.naver.com/p/search/%EC%88%98%EB%A9%B4%EC%B9%B4%ED%8E%98" target="_blank" rel="noopener"><span class="ic"><svg aria-hidden="true" focusable="false"><use href="#i-health"/></svg></span><div><b>가까운 수면·휴식 카페</b><span>누워서 쉬어 갈 수 있어요</span></div><span class="go" aria-hidden="true">›</span></a>
     </div>
     <div class="card help" id="gu_card">
       <div class="sect">서울에서 가까운 센터 전화</div>
@@ -1230,7 +1242,7 @@ html.big body{zoom:1.18;}
       var days = [], idx = {}, prevDrink = {};
       for(var i = n; i >= 0; i--){   // 맨 앞 하루(i = n)는 「전날」 판단에만 쓰고 그리지 않는다
         var d = new Date(now); d.setHours(0,0,0,0); d.setDate(d.getDate() - i);
-        var o = {key:dk(d.getTime()), t0:d.getTime(), urge:0, drink:0, g:0, unk:0, cr:null, rest:null, hr:null, prev:null, _cs:0, _cn:0, _pt:{}};
+        var o = {key:dk(d.getTime()), t0:d.getTime(), urge:0, drink:0, g:0, unk:0, cr:null, rest:null, hr:null, hrv:null, prev:null, _cs:0, _cn:0, _pt:{}};
         idx[o.key] = o; days.push(o);
       }
       (logs || []).forEach(function(l){
@@ -1240,7 +1252,7 @@ html.big body{zoom:1.18;}
       });
       (pulses || []).forEach(function(p){
         if(!p || p.k !== "pulse" || !isNum(p.t) || p.t > now) return; var o = idx[dk(p.t)]; if(!o) return;
-        ["rest", "hr"].forEach(function(f){ if(isNum(p[f]) && (!(f in o._pt) || p.t > o._pt[f])){ o._pt[f] = p.t; o[f] = p[f]; } });   // 값마다 그날 마지막으로 읽힌 것 — 안정 시 맥박이 빠진 나중 읽기가 앞선 값을 지우지 않게 (Codex #47)
+        ["rest", "hr", "hrv"].forEach(function(f){ if(isNum(p[f]) && (!(f in o._pt) || p.t > o._pt[f])){ o._pt[f] = p.t; o[f] = p[f]; } });   // 값마다 그날 마지막으로 읽힌 것 — 안정 시 맥박이 빠진 나중 읽기가 앞선 값을 지우지 않게 (Codex #47)
       });
       days.forEach(function(o, i){
         o.g = r1(o.g); if(o._cn) o.cr = r1(o._cs / o._cn); o.crn = o._cn; delete o._cs; delete o._cn; delete o._pt;
@@ -1300,6 +1312,10 @@ html.big body{zoom:1.18;}
     $("g_hr").innerHTML = NTrend.lineSvg(days, key, null, null, "최근 28일 날짜별 "+(key === "rest" ? "안정 시 맥박" : "평균 맥박")+" 점 그래프. 같은 값은 위 「숫자로 보기」 표에 있어요", true);
     var c = NTrend.compare(days, key);
     $("g_hr_cmp").textContent = c.ok ? "최근 28일 중 전날 안 마신 날 평균 "+c.dry.mean+"회/분("+c.dry.n+"일), 전날 마신 날 평균 "+c.drank.mean+"회/분("+c.drank.n+"일)이에요." : "전날 안 마신 날과 전날 마신 날이 각각 3일 이상 모이면 두 평균을 나란히 보여 드려요. 지금은 "+c.dry.n+"일 · "+c.drank.n+"일이에요.";
+    // 심박 변이(RMSSD) — 시계가 헬스커넥트에 남긴 경우만. 피로도·회복을 말하지 않고 숫자만 나란히 (대표님 2026-12-25 「피로도 같은것」 · 판정 문구 없음)
+    var v = NTrend.compare(days, "hrv"), anyV = days.some(function(d){ return d.hrv != null; });
+    $("g_hrv_cmp").hidden = !anyV;
+    if(anyV) $("g_hrv_cmp").textContent = v.ok ? "심박 변이: 전날 안 마신 날 평균 "+v.dry.mean+"ms("+v.dry.n+"일), 전날 마신 날 평균 "+v.drank.mean+"ms("+v.drank.n+"일)이에요." : "심박 변이도 전날 안 마신 날·마신 날이 각각 3일 이상 모이면 나란히 보여 드려요. 지금은 "+v.dry.n+"일 · "+v.drank.n+"일이에요.";
   }
 
 

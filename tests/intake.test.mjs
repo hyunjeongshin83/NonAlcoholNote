@@ -44,3 +44,11 @@ test("한도는 최근 500개", () => {
   for (let i = 0; i < 520; i++) items.push({ id: "z" + i.toString(36).padStart(4, "0"), t: T + i, k: "soda" });
   s = I.clean({ items }); assert.equal(s.items.length, 500); assert.equal(s.items[0].t, T + 519);
 });
+
+test("심박 변이는 있을 때만 남고 옛 기록은 그대로 읽힌다", () => {
+  const a = I.fromHealth({ hrAvg: 72, hrN: 3, restHr: 64, hrvAvg: 38, at: 1e12 }, 1e12);
+  assert.equal(a.hrv, 38);
+  const s = I.add(I.clean(null), a).state; assert.equal(s.items[0].hrv, 38); assert.match(I.label(s.items[0]), /심박 변이 38ms/);
+  const old = I.clean({ v: 1, items: [{ id: "abcd", t: 1e12, k: "pulse", hr: 70, hrN: 2, rest: 60 }] });
+  assert.equal("hrv" in old.items[0], false); assert.doesNotMatch(I.label(old.items[0]), /심박 변이/);
+});

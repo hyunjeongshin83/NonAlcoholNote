@@ -19,3 +19,11 @@ assert.equal(NTrend.compare(d, "rest").ok, false);
 assert.match(NTrend.barsSvg(d, "x"), /<rect /); assert.match(NTrend.lineSvg(d, "rest", null, null, "y", true), /<rect /);
 assert.equal(NTrend.lineSvg(d, "nothing", null, null, "z", true), "");
 });
+
+test("심박 변이: 그날 마지막 값 · 전날 마심/안 마심으로 나눠 평균 (판정 없음)", () => {
+const logs = [], pul = [];
+for (let d = 10; d <= 22; d++) { if (d % 2 === 0) logs.push({t: at(d, 21), kind: "drink", bev: "소주", cups: 2}); else logs.push({t: at(d, 21), kind: "urge", cr: 3}); pul.push({k:"pulse", t: at(d + 1, 7), hr: 70, rest: 60, hrv: d % 2 === 0 ? 30 : 45}); }
+const d = NTrend.daily(logs, pul, now, 14, g, at(9, 0));
+const c = NTrend.compare(d, "hrv");
+assert.ok(c.ok); assert.equal(c.drank.mean, 30); assert.equal(c.dry.mean, 45);
+});
