@@ -467,6 +467,21 @@ html.big body{zoom:1.18;}
       <p class="sub" id="g_hrv_cmp" style="color:var(--ink)" hidden></p>
       <p class="disc" style="text-align:left">숫자만 보여 드려요. 잠·운동·카페인·스트레스·감기도 맥박과 심박 변이를 바꾸니 술 때문이라고 단정할 수는 없고, 피로도를 재는 것도 아니에요. 진단이 아니에요. 나의 평소 값과 견줘 보는 용도예요.</p>
     </div>
+    <div class="card" id="hl_card">
+      <div class="sect">맥박·심박 변이와 내 기록</div>
+      <p class="sub" style="margin-top:4px">헬스 커넥트에 있는 맥박과 심박 변이에, 내가 적은 술·탄산·단 것 시각을 같은 시간에 겹쳐 보여 드려요.</p>
+      <p class="sub" id="hl_web" style="color:var(--ink)" hidden>이 그래프는 안드로이드 앱(금연노트 앱을 깔면 생기는 「금주노트」 아이콘)에서만 보여요. 웹에서는 헬스 커넥트를 읽을 수 없어요.</p>
+      <div id="hl_ui" hidden>
+        <div class="row2" style="margin-top:8px"><button class="chip on" id="hl_day" aria-pressed="true">하루</button><button class="chip" id="hl_week" aria-pressed="false">일주일</button></div>
+        <button class="btn ghost" id="hl_load" style="margin-top:8px">맥박 불러오기</button>
+        <div id="hl_hr" style="margin-top:10px"></div>
+        <div id="hl_hrv" style="margin-top:6px"></div>
+        <p class="sub" id="hl_legend" hidden>○ 실선: 맥박(회/분) · □ 점선: 심박 변이(ms) · 위 글자: 소 소주 · 맥 맥주 · 와 와인 · 막 막걸리 · 양 양주 · 탄 탄산음료 · 단 단 것</p>
+        <p class="sub" id="hl_txt" style="color:var(--ink)" aria-live="polite"></p>
+        <div class="empty" id="hl_empty" hidden>헬스 커넥트에 이 기간의 맥박이 아직 없어요.<br>픽셀 워치라면 휴대폰의 Google 헬스(Fitbit) 앱에서 연결 › 파트너 앱으로 들어가 헬스 커넥트에 심박을 내보내도록 켜 주세요 (영어 화면: Connections › Partner apps). 메뉴 이름은 앱 판마다 조금 달라요.</div>
+      </div>
+      <p class="disc" style="text-align:left">숫자만 보여 드려요. 맥박과 심박 변이는 운동·커피·잠·스트레스에도 바뀌어요. 진단이 아니고, 술 때문이라고 단정할 수 없어요. 값은 이 휴대폰 화면에서만 쓰고 따로 저장하지 않아요.</p>
+    </div>
     <div class="card"><div class="sect">기록에 많이 나온 상황</div><ol class="rank" id="t_trig"></ol></div>
     <div class="card"><div class="sect">기록에 많이 나온 기분</div><ol class="rank" id="t_mood"></ol></div>
   </section>
@@ -601,6 +616,7 @@ html.big body{zoom:1.18;}
 <script src="wristgesture.js"></script>
 <script src="watchsense.js"></script>
 <script src="intake.js"></script>
+<script src="hrline.js"></script>
 <script>
 (function(){
   "use strict";
@@ -1230,6 +1246,42 @@ html.big body{zoom:1.18;}
     var ks = Object.keys(c).sort(function(a,b){ return c[b]-c[a]; }).slice(0,5), m = ks.length ? c[ks[0]] : 1;
     $(el).innerHTML = ks.length ? ks.map(function(k,i){ return '<li><span class="n">'+(i+1)+'</span><span style="min-width:96px">'+esc(k)+'</span><div class="bar"><i style="width:'+(c[k]/m*100)+'%"></i></div><span class="c">'+c[k]+'번</span></li>'; }).join("") : '<li style="color:var(--d3)">기록이 쌓이면 보여요</li>';
   }
+  /* 맥박·심박 변이 그래프 (hrline.js) — 안드로이드 앱 셸의 Native.readHrSeries 로만 읽는다. 읽은 값은 화면 안에서만 쓰고 저장하지 않는다 */
+  var hlView = "day", hlData = null, hlAsking = false;
+  function hlNative(){ var N = window.Native; try{ return N && typeof N.readHrSeries === "function" && N.healthAvailable() ? N : null; }catch(e){ return null; } }
+  function renderHl(){
+    var N = hlNative(), H = window.HrLine;
+    $("hl_web").hidden = !!N; $("hl_ui").hidden = !N || !H;
+    if(!N || !H) return;
+    $("hl_day").className = "chip" + (hlView === "day" ? " on" : ""); $("hl_day").setAttribute("aria-pressed", hlView === "day");
+    $("hl_week").className = "chip" + (hlView === "week" ? " on" : ""); $("hl_week").setAttribute("aria-pressed", hlView === "week");
+    $("hl_load").disabled = hlAsking; $("hl_load").textContent = hlAsking ? "읽는 중…" : (hlData ? "다시 불러오기" : "맥박 불러오기");
+    if(!hlData){ $("hl_hr").innerHTML = ""; $("hl_hrv").innerHTML = ""; $("hl_legend").hidden = true; $("hl_empty").hidden = true; $("hl_txt").textContent = ""; return; }
+    var s = iLoad(), b = H.build(hlData, st.logs, s ? s.items : [], hlView, Date.now());
+    $("hl_hr").innerHTML = b.hr ? b.hr.svg : ""; $("hl_hrv").innerHTML = b.hrv ? b.hrv.svg : "";
+    $("hl_legend").hidden = !b.hr && !b.hrv; $("hl_empty").hidden = !!b.hr;
+    $("hl_txt").textContent = b.text;
+  }
+  function hlLoad(){
+    var N = hlNative(), H = window.HrLine; if(!N || !H || hlAsking) return;
+    var r = H.range("week", Date.now());   // 일주일치를 한 번에 읽고, 하루 보기는 그 안에서 자른다 (다시 읽지 않게)
+    hlAsking = true; renderHl();
+    try{ N.readHrSeries(JSON.stringify({from:r.from, to:r.to, bin:300000})); }catch(e){ hlAsking = false; renderHl(); toast("맥박을 읽지 못했어요"); }
+  }
+  window.onNativeHrSeries = function(r){   // 셸(HealthConnectManager.readHrSeries)이 돌려준다: {hr:[[t,bpm]…], hrv:[[t,ms]…]} 또는 {error}
+    hlAsking = false;
+    if(r && r.error){
+      hlData = null; renderHl();
+      if(r.error === "permission"){ toast("헬스 커넥트에서 맥박 읽기를 허용해 주세요"); try{ window.Native.requestHealth(); }catch(e){} }
+      else toast("맥박을 읽지 못했어요");
+      return;
+    }
+    hlData = { hr: (r && r.hr) || [], hrv: (r && r.hrv) || [] }; renderHl();
+  };
+  $("hl_day").onclick = function(){ hlView = "day"; renderHl(); };
+  $("hl_week").onclick = function(){ hlView = "week"; renderHl(); };
+  $("hl_load").onclick = hlLoad;
+
   function renderStats(){
     var now = new Date(), cols = [], dry = 0, max = 1, from = st.start ? dayStart(trackStart()) : Infinity, today = dayStart(Date.now()), all = [];
     for(var i = 6; i >= 0; i--){
@@ -1244,6 +1296,7 @@ html.big body{zoom:1.18;}
     $("t_cups7").textContent = amtText(sumAmt(all)); $("t_dry7").textContent = dry+"일";
     rank("t_trig", "trig"); rank("t_mood", "mood");
     try{ renderGraphs(Date.now()); }catch(e){ $("g_card").hidden = true; $("g_hr_card").hidden = true; }   // 그래프가 틀려도 위 통계는 남게
+    try{ renderHl(); }catch(e){ $("hl_card").hidden = true; }
   }
   // ── 4주 그래프 · 맥박 그래프 (2026-12-23 · 대표님 요청 「그래프 기록 디스플레이」) — 숫자로만 그리고 좋고 나쁨을 말하지 않는다.
   // 맥박은 「전날 마셨는지」로 나눈다: 술은 그날 밤 잠자는 동안 맥박을 올리고 심박변이를 낮춘다는 연구(핀란드 직장인 4,098명 · 웨어러블 2만 명)가 있어서. 관련성일 뿐 원인 판정이 아니다.
