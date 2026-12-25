@@ -1649,7 +1649,11 @@ html.big body{zoom:1.18;}
       if(A_BEV[what]){
         if(st.logs.some(function(l){ return l.t === t && l.kind === "drink"; })) return;
         var l = cleanLog({t:t, kind:"drink", cups:1, bev:A_BEV[what], trig:[], cope:[]}); if(l){ st.logs.push(l); added.push(l); logs++; }
-      } else if(A_INT[what] && I){ var a = I.add(is, {t:t, k:A_INT[what]}); if(a.item){ is = a.state; ints++; } }
+      } else if(A_INT[what] && I){
+        var iid = "w" + t.toString(36);   // 답에서 정해지는 id — 받은 id 를 적지 못해 다시 받아도 두 번 들어가지 않게
+        if(is.items.some(function(x){ return x.id === iid; })) return;
+        var a = I.add(is, {id:iid, t:t, k:A_INT[what]}); if(a.item){ is = a.state; ints++; }
+      }
     });
     if(logs){
       st.logs.sort(function(a, b){ return b.t - a.t; });
