@@ -519,7 +519,7 @@ html.big body{zoom:1.18;}
     </div>
     <div class="card" id="w_help">
       <div class="sect">시계로 묻기 (시험)</div>
-      <p class="sub" style="margin-top:0">시계가 잔을 입에 가져가는 듯한 손 움직임을 보내면, 메인에서 「술 드셨나요?」 하고 한 번 물어요. 「마셨어요」라고 답한 것만 그 시각으로 기록돼요. 시계 앱은 금연노트 안드로이드 앱과 함께 깔아요. 가상 시계로 흐름을 먼저 시험해 볼 수도 있어요. 손 움직임과 답은 이 기기에만 남아요.</p>
+      <p class="sub" style="margin-top:0">새 시계 앱은 시계 안에서 잔을 입에 가져가는 듯한 손 움직임을 보고, 시계에서 진동과 함께 「드셨나요?」를 물어요. 소주·맥주·탄산·단 것 가운데 고른 것만 그 시각으로 이 앱 기록에 들어와요(술은 1잔으로). 손 움직임 자료는 시계 밖으로 나가지 않아요. 옛 시계 앱이 손 움직임을 보내면 메인에서 한 번 물어요. 가상 시계로 흐름을 먼저 시험해 볼 수도 있어요.</p>
       <label class="chk"><input type="checkbox" id="w_on"> 시계가 보내면 물어보기</label>
       <button class="btn ghost" id="w_demo" style="margin-top:6px">가상 시계로 시험해 보기</button>
       <div class="sub" id="w_cnt"></div>
@@ -1630,6 +1630,36 @@ html.big body{zoom:1.18;}
     wRetry.forEach(function(c){ var r = wAdd(c, "watch"); if(r === "ok") n++; else if(r === "fail") keep.push(c); }); wRetry = keep;   /* 저장 공간이 없어 못 남긴 후보는 다음 묶음 때 다시 */
     for(var i = 0; i < arr.length; i++){ var c = wDet.push(arr[i]); if(!c) continue; var r = wAdd(c, "watch"); if(r === "ok") n++; else if(r === "fail" && wRetry.length < 20) wRetry.push(c); }
     return n;
+  };
+  /* 시계 안에서 감지하고 시계에서 고른 답 (2026-12-25 · 시계 앱 Ask.kt) — 셸이 window.onWatchAnswers([{id, t, what, at}]) 로 넘긴다.
+   * what: soju·beer → 그 시각에 소주·맥주 1잔 기록 · soda·sugar → 탄산음료·단 것 기록(intake) · no → 남기지 않음.
+   * 셸은 화면이 열릴 때마다 모아 둔 답을 다시 넘기므로, 받은 id 를 따로 적어 두고(nonalcohol.watchans.v1 · 최근 300개) 한 번만 넣는다.
+   * 기록 키 nonalcohol.v1 의 모양은 그대로다(보통 「마셨어요」 기록과 같은 칸만 씀). 판정하지 않는다. */
+  var AKEY = "nonalcohol.watchans.v1", A_BEV = {soju:"소주", beer:"맥주"}, A_INT = {soda:"soda", sugar:"sugar"};
+  function aSeen(){ try{ var o = JSON.parse(localStorage.getItem(AKEY)); return o && Array.isArray(o.ids) ? o.ids.filter(function(x){ return typeof x === "string" && /^w\d{9,15}$/.test(x); }).slice(-300) : []; }catch(e){ return []; } }
+  window.onWatchAnswers = function(arr){
+    if(!Array.isArray(arr) || !st.start) return 0;   // 시작하기 전에는 넣지 않는다 (셸이 다음에 다시 넘긴다)
+    var seen = aSeen(), has = {}, logs = 0, ints = 0, I = window.Intake, is = I ? iLoad() : null, now = Date.now();
+    seen.forEach(function(id){ has[id] = 1; });
+    arr.slice(0, 300).forEach(function(x){
+      if(!x || typeof x !== "object") return;
+      var t = Math.round(+x.t), what = String(x.what || ""), id = "w" + t;
+      if(!isFinite(t) || t <= 0 || t > now + 60000 || has[id] || !(what in A_BEV || what in A_INT || what === "no")) return;
+      has[id] = 1; seen.push(id);
+      if(A_BEV[what]){
+        if(st.logs.some(function(l){ return l.t === t && l.kind === "drink"; })) return;
+        var l = cleanLog({t:t, kind:"drink", cups:1, bev:A_BEV[what], trig:[], cope:[]}); if(l){ st.logs.push(l); logs++; }
+      } else if(A_INT[what] && I){ var a = I.add(is, {t:t, k:A_INT[what]}); if(a.item){ is = a.state; ints++; } }
+    });
+    if(logs){ st.logs.sort(function(a, b){ return b.t - a.t; }); if(!save()) return 0; }
+    if(ints){ try{ localStorage.setItem(IKEY, JSON.stringify(is)); }catch(e){ toast("탄산·단 것 기록을 저장하지 못했어요"); return 0; } }
+    try{ localStorage.setItem(AKEY, JSON.stringify({v:1, ids:seen.slice(-300)})); }catch(e){}
+    if(logs || ints){
+      toast("시계에서 고른 답 " + (logs + ints) + "개를 기록에 넣었어요" + (logs ? ". 술은 1잔으로 넣었어요(다르면 기록에서 지우고 다시 적어 주세요)" : ""));
+      try{ refreshHome(); }catch(e){}
+      if(navCur === "log"){ renderLogs(); renderIntake(); } if(navCur === "stats") renderStats();
+    }
+    return logs + ints;
   };
   window.addEventListener("storage", function(e){
     if(e.key === WKEY || e.key === null){ renderWatch(); if(navCur === "help") renderWatchHelp(); if(navCur === "pro") renderPro(); }   // 다른 탭이 답하거나 껐으면 같은 물음을 두 번 묻지 않게
