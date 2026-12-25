@@ -876,7 +876,7 @@ html.big body{zoom:1.18;}
     st.logs.splice(ix, 0, r); if(!save()){ var k = st.logs.indexOf(r); if(k >= 0) st.logs.splice(k, 1); return; }   /* 저장 중에 다른 탭 기록이 합쳐져 순서가 바뀌어도 넣은 그 기록만 뺀다 */
     if(logWid){ var wa = r.kind === "drink" ? "yes" : "no"; if(!wAnswerId(logWid, wa)) wOwed[logWid] = wa;   /* 「넘겼어요」로 바꿔 저장했으면 「아니에요」로 */ logAt = null; logSim = false; logWid = null; $("l_at").hidden = true; renderWatch(); }   /* 기록이 남은 뒤에야 물음에 「마셨어요」로 답한 것으로 */
     kindC.reset(); crC.reset(); moodC.reset(); trigC.reset(); copeC.reset(); whenC.reset(); $("l_when_f").hidden = false; $("l_cups_box").style.display = "none"; $("l_cope_box").style.display = "";
-    hcWrite(r); renderLogs(); afterLog(r); toast("기록했어요");
+    var hcOk = hcWrite(r); renderLogs(); afterLog(r); toast(hcOk === false ? "기록했어요. 헬스 커넥트에는 남기지 못했어요" : "기록했어요");   /* 보내기 실패를 「기록했어요」가 덮지 않게 (Codex #49) */
   };
   function afterLog(r){
     var tip = TIPS[Math.floor(Math.random()*TIPS.length)], el = $("l_tip");
@@ -971,10 +971,10 @@ html.big body{zoom:1.18;}
     }
     if(r.error){ if(r.error === "no-permission"){ hcSet(false); renderHc(); } toast("헬스 커넥트에는 남기지 못했어요. 금주노트 기록은 그대로 있어요"); }
   };
-  function hcWrite(r){
-    if(!r || r.kind !== "drink" || !hcOn() || hcState() !== "granted") return;
+  function hcWrite(r){   // 보내지 않을 때 null, 보냈으면 true, 넘기다 실패하면 false (나중에 오는 실패는 onNativeAlcohol 이 알림)
+    if(!r || r.kind !== "drink" || !hcOn() || hcState() !== "granted") return null;
     var b = bevOf(r.bev);
-    try{ window.Native.writeAlcohol(JSON.stringify({id:"na-" + r.t, t:r.t, bev:r.bev || "", cups:r.cups || 1, ml:b ? b.ml : null, abv:b ? b.abv : null})); }catch(e){ toast("헬스 커넥트에는 남기지 못했어요. 금주노트 기록은 그대로 있어요"); }
+    try{ window.Native.writeAlcohol(JSON.stringify({id:"na-" + r.t, t:r.t, bev:r.bev || "", cups:r.cups || 1, ml:b ? b.ml : null, abv:b ? b.abv : null})); return true; }catch(e){ return false; }
   }
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) renderHc(); });   // 헬스 커넥트 설정에서 허락을 거둔 뒤 돌아오면 바로 반영
   renderHc();
