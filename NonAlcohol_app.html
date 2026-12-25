@@ -467,6 +467,21 @@ html.big body{zoom:1.18;}
       <p class="sub" id="g_hrv_cmp" style="color:var(--ink)" hidden></p>
       <p class="disc" style="text-align:left">숫자만 보여 드려요. 잠·운동·카페인·스트레스·감기도 맥박과 심박 변이를 바꾸니 술 때문이라고 단정할 수는 없고, 피로도를 재는 것도 아니에요. 진단이 아니에요. 나의 평소 값과 견줘 보는 용도예요.</p>
     </div>
+    <div class="card" id="hl_card">
+      <div class="sect">맥박·심박 변이와 내 기록</div>
+      <p class="sub" style="margin-top:4px">헬스 커넥트에 있는 맥박과 심박 변이에, 내가 적은 술·탄산·단 것 시각을 같은 시간에 겹쳐 보여 드려요.</p>
+      <p class="sub" id="hl_web" style="color:var(--ink)" hidden>이 그래프는 안드로이드 앱(금연노트 앱을 깔면 생기는 「금주노트」 아이콘)에서만 보여요. 웹에서는 헬스 커넥트를 읽을 수 없어요.</p>
+      <div id="hl_ui" hidden>
+        <div class="row2" style="margin-top:8px"><button class="chip on" id="hl_day" aria-pressed="true">하루</button><button class="chip" id="hl_week" aria-pressed="false">일주일</button></div>
+        <button class="btn ghost" id="hl_load" style="margin-top:8px">맥박 불러오기</button>
+        <div id="hl_hr" style="margin-top:10px"></div>
+        <div id="hl_hrv" style="margin-top:6px"></div>
+        <p class="sub" id="hl_legend" hidden>○ 실선: 맥박(회/분) · □ 점선: 심박 변이(ms) · 위 글자: 소 소주 · 맥 맥주 · 와 와인 · 막 막걸리 · 양 양주 · 탄 탄산음료 · 단 단 것</p>
+        <p class="sub" id="hl_txt" style="color:var(--ink)" aria-live="polite"></p>
+        <div class="empty" id="hl_empty" hidden>헬스 커넥트에 이 기간의 맥박이 아직 없어요.<br>픽셀 워치라면 휴대폰의 Google 헬스(Fitbit) 앱에서 연결 › 파트너 앱으로 들어가 헬스 커넥트에 심박을 내보내도록 켜 주세요 (영어 화면: Connections › Partner apps). 메뉴 이름은 앱 판마다 조금 달라요.</div>
+      </div>
+      <p class="disc" style="text-align:left">숫자만 보여 드려요. 맥박과 심박 변이는 운동·커피·잠·스트레스에도 바뀌어요. 진단이 아니고, 술 때문이라고 단정할 수 없어요. 값은 이 휴대폰 화면에서만 쓰고 따로 저장하지 않아요.</p>
+    </div>
     <div class="card"><div class="sect">기록에 많이 나온 상황</div><ol class="rank" id="t_trig"></ol></div>
     <div class="card"><div class="sect">기록에 많이 나온 기분</div><ol class="rank" id="t_mood"></ol></div>
   </section>
@@ -504,7 +519,7 @@ html.big body{zoom:1.18;}
     </div>
     <div class="card" id="w_help">
       <div class="sect">시계로 묻기 (시험)</div>
-      <p class="sub" style="margin-top:0">시계가 잔을 입에 가져가는 듯한 손 움직임을 보내면, 메인에서 「술 드셨나요?」 하고 한 번 물어요. 「마셨어요」라고 답한 것만 그 시각으로 기록돼요. 시계 앱은 금연노트 안드로이드 앱과 함께 깔아요. 가상 시계로 흐름을 먼저 시험해 볼 수도 있어요. 손 움직임과 답은 이 기기에만 남아요.</p>
+      <p class="sub" style="margin-top:0">새 시계 앱은 시계 안에서 잔을 입에 가져가는 듯한 손 움직임을 보고, 시계에서 진동과 함께 「드셨나요?」를 물어요. 소주·맥주·탄산·단 것 가운데 고른 것만 그 시각으로 이 앱 기록에 들어와요(술은 1잔으로). 손 움직임 자료는 시계 밖으로 나가지 않아요. 옛 시계 앱이 손 움직임을 보내면 메인에서 한 번 물어요. 가상 시계로 흐름을 먼저 시험해 볼 수도 있어요.</p>
       <label class="chk"><input type="checkbox" id="w_on"> 시계가 보내면 물어보기</label>
       <button class="btn ghost" id="w_demo" style="margin-top:6px">가상 시계로 시험해 보기</button>
       <div class="sub" id="w_cnt"></div>
@@ -601,6 +616,7 @@ html.big body{zoom:1.18;}
 <script src="wristgesture.js"></script>
 <script src="watchsense.js"></script>
 <script src="intake.js"></script>
+<script src="hrline.js"></script>
 <script>
 (function(){
   "use strict";
@@ -1230,6 +1246,42 @@ html.big body{zoom:1.18;}
     var ks = Object.keys(c).sort(function(a,b){ return c[b]-c[a]; }).slice(0,5), m = ks.length ? c[ks[0]] : 1;
     $(el).innerHTML = ks.length ? ks.map(function(k,i){ return '<li><span class="n">'+(i+1)+'</span><span style="min-width:96px">'+esc(k)+'</span><div class="bar"><i style="width:'+(c[k]/m*100)+'%"></i></div><span class="c">'+c[k]+'번</span></li>'; }).join("") : '<li style="color:var(--d3)">기록이 쌓이면 보여요</li>';
   }
+  /* 맥박·심박 변이 그래프 (hrline.js) — 안드로이드 앱 셸의 Native.readHrSeries 로만 읽는다. 읽은 값은 화면 안에서만 쓰고 저장하지 않는다 */
+  var hlView = "day", hlData = null, hlAsking = false;
+  function hlNative(){ var N = window.Native; try{ return N && typeof N.readHrSeries === "function" && N.healthAvailable() ? N : null; }catch(e){ return null; } }
+  function renderHl(){
+    var N = hlNative(), H = window.HrLine;
+    $("hl_web").hidden = !!N; $("hl_ui").hidden = !N || !H;
+    if(!N || !H) return;
+    $("hl_day").className = "chip" + (hlView === "day" ? " on" : ""); $("hl_day").setAttribute("aria-pressed", hlView === "day");
+    $("hl_week").className = "chip" + (hlView === "week" ? " on" : ""); $("hl_week").setAttribute("aria-pressed", hlView === "week");
+    $("hl_load").disabled = hlAsking; $("hl_load").textContent = hlAsking ? "읽는 중…" : (hlData ? "다시 불러오기" : "맥박 불러오기");
+    if(!hlData){ $("hl_hr").innerHTML = ""; $("hl_hrv").innerHTML = ""; $("hl_legend").hidden = true; $("hl_empty").hidden = true; $("hl_txt").textContent = ""; return; }
+    var s = iLoad(), b = H.build(hlData, st.logs, s ? s.items : [], hlView, Date.now());
+    $("hl_hr").innerHTML = b.hr ? b.hr.svg : ""; $("hl_hrv").innerHTML = b.hrv ? b.hrv.svg : "";
+    $("hl_legend").hidden = !b.hr && !b.hrv; $("hl_empty").hidden = !!b.hr;
+    $("hl_txt").textContent = b.text;
+  }
+  function hlLoad(){
+    var N = hlNative(), H = window.HrLine; if(!N || !H || hlAsking) return;
+    var r = H.range("week", Date.now());   // 일주일치를 한 번에 읽고, 하루 보기는 그 안에서 자른다 (다시 읽지 않게)
+    hlAsking = true; renderHl();
+    try{ N.readHrSeries(JSON.stringify({from:r.from, to:r.to, bin:300000})); }catch(e){ hlAsking = false; renderHl(); toast("맥박을 읽지 못했어요"); }
+  }
+  window.onNativeHrSeries = function(r){   // 셸(HealthConnectManager.readHrSeries)이 돌려준다: {hr:[[t,bpm]…], hrv:[[t,ms]…]} 또는 {error}
+    hlAsking = false;
+    if(r && r.error){
+      hlData = null; renderHl();
+      if(r.error === "permission"){ toast("헬스 커넥트에서 맥박 읽기를 허용해 주세요"); try{ window.Native.requestHealth(); }catch(e){} }
+      else toast("맥박을 읽지 못했어요");
+      return;
+    }
+    hlData = { hr: (r && r.hr) || [], hrv: (r && r.hrv) || [] }; renderHl();
+  };
+  $("hl_day").onclick = function(){ hlView = "day"; renderHl(); };
+  $("hl_week").onclick = function(){ hlView = "week"; renderHl(); };
+  $("hl_load").onclick = hlLoad;
+
   function renderStats(){
     var now = new Date(), cols = [], dry = 0, max = 1, from = st.start ? dayStart(trackStart()) : Infinity, today = dayStart(Date.now()), all = [];
     for(var i = 6; i >= 0; i--){
@@ -1244,6 +1296,7 @@ html.big body{zoom:1.18;}
     $("t_cups7").textContent = amtText(sumAmt(all)); $("t_dry7").textContent = dry+"일";
     rank("t_trig", "trig"); rank("t_mood", "mood");
     try{ renderGraphs(Date.now()); }catch(e){ $("g_card").hidden = true; $("g_hr_card").hidden = true; }   // 그래프가 틀려도 위 통계는 남게
+    try{ renderHl(); }catch(e){ $("hl_card").hidden = true; }
   }
   // ── 4주 그래프 · 맥박 그래프 (2026-12-23 · 대표님 요청 「그래프 기록 디스플레이」) — 숫자로만 그리고 좋고 나쁨을 말하지 않는다.
   // 맥박은 「전날 마셨는지」로 나눈다: 술은 그날 밤 잠자는 동안 맥박을 올리고 심박변이를 낮춘다는 연구(핀란드 직장인 4,098명 · 웨어러블 2만 명)가 있어서. 관련성일 뿐 원인 판정이 아니다.
@@ -1577,6 +1630,43 @@ html.big body{zoom:1.18;}
     wRetry.forEach(function(c){ var r = wAdd(c, "watch"); if(r === "ok") n++; else if(r === "fail") keep.push(c); }); wRetry = keep;   /* 저장 공간이 없어 못 남긴 후보는 다음 묶음 때 다시 */
     for(var i = 0; i < arr.length; i++){ var c = wDet.push(arr[i]); if(!c) continue; var r = wAdd(c, "watch"); if(r === "ok") n++; else if(r === "fail" && wRetry.length < 20) wRetry.push(c); }
     return n;
+  };
+  /* 시계 안에서 감지하고 시계에서 고른 답 (2026-12-25 · 시계 앱 Ask.kt) — 셸이 window.onWatchAnswers([{id, t, what, at}]) 로 넘긴다.
+   * what: soju·beer → 그 시각에 소주·맥주 1잔 기록 · soda·sugar → 탄산음료·단 것 기록(intake) · no → 남기지 않음.
+   * 셸은 화면이 열릴 때마다 모아 둔 답을 다시 넘기므로, 받은 id 를 따로 적어 두고(nonalcohol.watchans.v1 · 최근 300개) 한 번만 넣는다.
+   * 기록 키 nonalcohol.v1 의 모양은 그대로다(보통 「마셨어요」 기록과 같은 칸만 씀). 판정하지 않는다. */
+  var AKEY = "nonalcohol.watchans.v1", A_BEV = {soju:"소주", beer:"맥주"}, A_INT = {soda:"soda", sugar:"sugar"};
+  function aSeen(){ try{ var o = JSON.parse(localStorage.getItem(AKEY)); return o && Array.isArray(o.ids) ? o.ids.filter(function(x){ return typeof x === "string" && /^w\d{9,15}$/.test(x); }).slice(-300) : []; }catch(e){ return []; } }
+  window.onWatchAnswers = function(arr){
+    if(!Array.isArray(arr) || !st.start) return 0;   // 시작하기 전에는 넣지 않는다 (셸이 다음에 다시 넘긴다)
+    var seen = aSeen(), has = {}, logs = 0, ints = 0, added = [], I = window.Intake, is = I ? iLoad() : null, now = Date.now();
+    seen.forEach(function(id){ has[id] = 1; });
+    arr.slice(0, 300).forEach(function(x){
+      if(!x || typeof x !== "object") return;
+      var t = Math.round(+x.t), what = String(x.what || ""), id = "w" + t;
+      if(!isFinite(t) || t <= 0 || t > now + 60000 || has[id] || !(what in A_BEV || what in A_INT || what === "no")) return;
+      has[id] = 1; seen.push(id);
+      if(A_BEV[what]){
+        if(st.logs.some(function(l){ return l.t === t && l.kind === "drink"; })) return;
+        var l = cleanLog({t:t, kind:"drink", cups:1, bev:A_BEV[what], trig:[], cope:[]}); if(l){ st.logs.push(l); added.push(l); logs++; }
+      } else if(A_INT[what] && I){
+        var iid = "w" + t.toString(36);   // 답에서 정해지는 id — 받은 id 를 적지 못해 다시 받아도 두 번 들어가지 않게
+        if(is.items.some(function(x){ return x.id === iid; })) return;
+        var a = I.add(is, {id:iid, t:t, k:A_INT[what]}); if(a.item){ is = a.state; ints++; }
+      }
+    });
+    if(logs){
+      st.logs.sort(function(a, b){ return b.t - a.t; });
+      if(!save()){ var at = {}; added.forEach(function(l){ at[l.t] = 1; }); st.logs = st.logs.filter(function(l){ return !(l.kind === "drink" && at[l.t] && added.some(function(a){ return a.t === l.t && a.bev === l.bev; })); }); return 0; }   // 저장 못 하면 넣은 것을 빼야 다음에 다시 넣는다 (손으로 적을 때와 같음)
+    }
+    if(ints){ try{ localStorage.setItem(IKEY, JSON.stringify(is)); }catch(e){ toast("탄산·단 것 기록을 저장하지 못했어요"); return 0; } }
+    try{ localStorage.setItem(AKEY, JSON.stringify({v:1, ids:seen.slice(-300)})); }catch(e){}
+    if(logs || ints){
+      toast("시계에서 고른 답 " + (logs + ints) + "개를 기록에 넣었어요" + (logs ? ". 술은 1잔으로 넣었어요(다르면 기록에서 지우고 다시 적어 주세요)" : ""));
+      try{ refreshHome(); }catch(e){}
+      if(navCur === "log"){ renderLogs(); renderIntake(); } if(navCur === "stats") renderStats();
+    }
+    return logs + ints;
   };
   window.addEventListener("storage", function(e){
     if(e.key === WKEY || e.key === null){ renderWatch(); if(navCur === "help") renderWatchHelp(); if(navCur === "pro") renderPro(); }   // 다른 탭이 답하거나 껐으면 같은 물음을 두 번 묻지 않게
