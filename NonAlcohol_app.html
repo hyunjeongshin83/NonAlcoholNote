@@ -400,6 +400,11 @@ html.big body{zoom:1.18;}
         <p class="sub" style="margin-top:0">시계가 휴대폰 헬스커넥트에 남긴 맥박을 읽어 와요. 숫자만 남기고, 좋다·나쁘다를 말하지 않아요.</p>
         <button class="btn ghost" id="in_hr" type="button">맥박 읽어 오기</button>
       </div>
+      <div id="in_hc" style="display:none;margin-top:14px">
+        <div class="sect">안드로이드 헬스에도 남기기 (안드로이드 앱)</div>
+        <p class="sub" style="margin-top:0" id="in_hc_d"></p>
+        <label class="chk"><input type="checkbox" id="in_hc_on"> 「마셨어요」를 헬스 커넥트에도 남기기</label>
+      </div>
       <ul class="log" id="in_list"></ul>
     </div>
     <div class="card" id="bal_card">
@@ -479,7 +484,7 @@ html.big body{zoom:1.18;}
     </div>
     <div class="card" id="w_help">
       <div class="sect">시계로 묻기 (시험)</div>
-      <p class="sub" style="margin-top:0">시계가 잔을 입에 가져가는 듯한 손 움직임을 보내면, 메인에서 「술 드셨나요?」 하고 한 번 물어요. 「마셨어요」라고 답한 것만 그 시각으로 기록돼요. 시계 앱은 아직 만드는 중이라, 지금은 가상 시계로 흐름을 시험해 볼 수 있어요. 손 움직임과 답은 이 기기에만 남아요.</p>
+      <p class="sub" style="margin-top:0">시계가 잔을 입에 가져가는 듯한 손 움직임을 보내면, 메인에서 「술 드셨나요?」 하고 한 번 물어요. 「마셨어요」라고 답한 것만 그 시각으로 기록돼요. 시계 앱은 금연노트 안드로이드 앱과 함께 깔아요. 가상 시계로 흐름을 먼저 시험해 볼 수도 있어요. 손 움직임과 답은 이 기기에만 남아요.</p>
       <label class="chk"><input type="checkbox" id="w_on"> 시계가 보내면 물어보기</label>
       <button class="btn ghost" id="w_demo" style="margin-top:6px">가상 시계로 시험해 보기</button>
       <div class="sub" id="w_cnt"></div>
@@ -871,7 +876,7 @@ html.big body{zoom:1.18;}
     st.logs.splice(ix, 0, r); if(!save()){ var k = st.logs.indexOf(r); if(k >= 0) st.logs.splice(k, 1); return; }   /* 저장 중에 다른 탭 기록이 합쳐져 순서가 바뀌어도 넣은 그 기록만 뺀다 */
     if(logWid){ var wa = r.kind === "drink" ? "yes" : "no"; if(!wAnswerId(logWid, wa)) wOwed[logWid] = wa;   /* 「넘겼어요」로 바꿔 저장했으면 「아니에요」로 */ logAt = null; logSim = false; logWid = null; $("l_at").hidden = true; renderWatch(); }   /* 기록이 남은 뒤에야 물음에 「마셨어요」로 답한 것으로 */
     kindC.reset(); crC.reset(); moodC.reset(); trigC.reset(); copeC.reset(); whenC.reset(); $("l_when_f").hidden = false; $("l_cups_box").style.display = "none"; $("l_cope_box").style.display = "";
-    renderLogs(); afterLog(r); toast("기록했어요");
+    var hcOk = hcWrite(r); renderLogs(); afterLog(r); toast(hcOk === false ? "기록했어요. 헬스 커넥트에는 남기지 못했어요" : "기록했어요");   /* 보내기 실패를 「기록했어요」가 덮지 않게 (Codex #49) */
   };
   function afterLog(r){
     var tip = TIPS[Math.floor(Math.random()*TIPS.length)], el = $("l_tip");
@@ -937,7 +942,42 @@ html.big body{zoom:1.18;}
     if(!it){ renderIntake(); return toast(r && (r.error === "no-permission" || r.error === "denied") ? "헬스커넥트에서 심박 읽기를 허용해 주세요" : "최근 6시간에 남은 맥박이 없어요. 시계가 헬스커넥트에 맥박을 남기는지 봐 주세요"); }
     iAdd(it, "맥박 " + it.hr + "회/분을 적었어요");
   };
-  window.addEventListener("storage", function(e){ if(e.key === IKEY) renderIntake(); });
+  window.addEventListener("storage", function(e){ if(e.key === IKEY) renderIntake(); if(e.key === HKEY) renderHc(); });
+  // ── 안드로이드 헬스(Health Connect) 음주 칸에 남기기 — 안드로이드 앱(셸)에서만, 사람이 켜고 허락한 뒤에만 (대표님 2026-12-25 · 금연노트 AlcoholHealth.kt)
+  //    켬/끔만 따로 둔다 (기록 키 nonalcohol.v1 은 그대로). 「마셨어요」로 저장한 그 순간의 기록만 보낸다 — 가져오기·합치기·가상 시계는 보내지 않는다
+  var HKEY = "nonalcohol.hc.v1", hcAsking = false, hcStop = false;   /* hcStop: 끈 뒤 저장에 실패해도 이 화면에서는 바로 멈춘다 (Codex #49) */
+  var HC_TXT = "「마셨어요」로 적은 기록을 휴대폰 헬스 커넥트의 「음주」 칸에도 남겨요. 헬스 커넥트에서 허락한 다른 앱(삼성 헬스 등)도 이 기록을 볼 수 있어요. 여기서 지운 기록은 헬스 커넥트에서 따로 지워야 해요.";
+  function hcNative(){ var N = window.Native; return N && typeof N.alcoholHealthState === "function" ? N : null; }
+  function hcState(){ var N = hcNative(); try{ return N ? String(N.alcoholHealthState()) : "none"; }catch(e){ return "none"; } }
+  function hcOn(){ if(hcStop) return false; try{ return (JSON.parse(localStorage.getItem(HKEY)) || {}).on === true; }catch(e){ return false; } }
+  function hcSet(on){ try{ localStorage.setItem(HKEY, JSON.stringify({v:1, on:!!on})); return true; }catch(e){ return false; } }
+  function renderHc(){
+    var s = hcState(), cb = $("in_hc_on"); $("in_hc").style.display = s === "none" ? "none" : "";
+    if(s === "none") return;
+    if(s === "unsupported"){ cb.checked = false; cb.disabled = true; $("in_hc_d").textContent = "이 휴대폰의 헬스 커넥트에는 아직 「음주」 칸이 없어요. 휴대폰을 업데이트하면 생길 수 있어요."; return; }
+    $("in_hc_d").textContent = HC_TXT; cb.disabled = hcAsking; cb.checked = hcAsking || (hcOn() && s === "granted");
+  }
+  $("in_hc_on").onchange = function(){
+    if(!this.checked){ hcStop = true; var saved = hcSet(false); renderHc(); toast(saved ? "헬스 커넥트에는 남기지 않을게요" : "끈 설정을 저장하지 못했어요. 이 화면을 연 동안에는 보내지 않아요. 저장 공간을 확인해 주세요"); return; }
+    hcAsking = true; renderHc();
+    try{ window.Native.requestAlcoholHealth(); }catch(e){ hcAsking = false; renderHc(); toast("헬스 커넥트를 열지 못했어요"); }
+  };
+  window.onNativeAlcohol = function(r){   // 셸(AlcoholHealth.kt)이 권한 결과나 쓰기 결과를 돌려준다
+    r = r || {};
+    if(r.perm){
+      if(!hcAsking) return; hcAsking = false;
+      if(r.perm === "granted" && hcSet(true)){ hcStop = false; renderHc(); toast("이제 「마셨어요」를 헬스 커넥트에도 남겨요"); return; }
+      hcSet(false); renderHc(); toast(r.perm === "unsupported" ? "이 휴대폰의 헬스 커넥트에는 「음주」 칸이 없어요" : "헬스 커넥트에서 음주 기록 쓰기를 허용해야 남길 수 있어요"); return;
+    }
+    if(r.error){ if(r.error === "no-permission"){ hcSet(false); renderHc(); } toast("헬스 커넥트에는 남기지 못했어요. 금주노트 기록은 그대로 있어요"); }
+  };
+  function hcWrite(r){   // 보내지 않을 때 null, 보냈으면 true, 넘기다 실패하면 false (나중에 오는 실패는 onNativeAlcohol 이 알림)
+    if(!r || r.kind !== "drink" || !hcOn() || hcState() !== "granted") return null;
+    var b = bevOf(r.bev);
+    try{ window.Native.writeAlcohol(JSON.stringify({id:"na-" + r.t, t:r.t, bev:r.bev || "", cups:r.cups || 1, ml:b ? b.ml : null, abv:b ? b.abv : null})); return true; }catch(e){ return false; }
+  }
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) renderHc(); });   // 헬스 커넥트 설정에서 허락을 거둔 뒤 돌아오면 바로 반영
+  renderHc();
   // ── 사진·바코드 기록 — 이 기기 안에서만. 사진은 다시 그려 EXIF(위치 포함)를 지운 작은 그림만 IndexedDB 에 둔다
   function capMedia(a){   // 200건 한도: 저장한 순서가 오래된 것부터 밀어내고, 남은 것은 촬영 시각 순으로 둔다
     var bt = function(p, q){ return q.t - p.t; };
