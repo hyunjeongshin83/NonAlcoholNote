@@ -1028,7 +1028,7 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
         if(!t0){ t0 = Date.now(); timer = setTimeout(function(){ finish(true); }, SECS * 1000); } xs.push(r.bpm);
         var m = W.summary(xs); $("in_band_out").textContent = "지금 " + r.bpm + "회/분 · " + m.n + "번 잼 · " + Math.max(0, SECS - Math.round((Date.now() - t0) / 1000)) + "초 남았어요"; }
       else if(ev === "ready"){ $("in_band_out").textContent = "이었어요. 숫자가 오면 1분을 재요…"; }
-      else if(ev === "link"){ finish(xs.length >= 2); }
+      else if(ev === "link"){ finish(false); $("in_band_out").textContent = "1분이 되기 전에 센서 연결이 끊겨 남기지 않았어요. 다시 눌러 주세요."; }   // 1분을 다 재지 못한 값은 1분 기록으로 남기지 않습니다 (Codex #62)
       else if(ev === "error"){ on = false; clearTimeout(timer); ui(false); $("in_band_out").textContent = MSG[v] || "잇지 못했어요"; }
     };
     $("in_band_go").onclick = function(){ xs = []; t0 = 0; on = true; ui(true); $("in_band_out").textContent = "센서를 찾는 중이에요… (15초)"; try{ window.Native.hrConnect(); }catch(e){ on = false; ui(false); $("in_band_out").textContent = "잇지 못했어요"; } };
