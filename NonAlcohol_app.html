@@ -413,6 +413,15 @@ html.big body{zoom:1.18;}
         <div class="sect">맥박 (안드로이드 앱)</div>
         <p class="sub" style="margin-top:0">시계가 휴대폰 헬스커넥트에 남긴 맥박(있으면 심박 변이도)을 읽어 와요. 숫자만 남기고, 좋다·나쁘다를 말하지 않아요.</p>
         <button class="btn ghost" id="in_hr" type="button">맥박 읽어 오기</button>
+        <div id="in_band" style="display:none;margin-top:12px">
+          <p class="sub" style="margin-top:0">가슴 벨트·팔 밴드처럼 표준 블루투스 심박을 내보내는 센서를 차고 켠 뒤 누르면, 1분 동안 재서 평균을 맥박 기록으로 남겨요. 실제 센서로는 아직 시험하지 못했어요.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="in_band_go" type="button">블루투스 심박 센서로 1분 재기</button><button class="btn ghost" id="in_band_stop" type="button" style="display:none">그만 재기</button></div>
+          <div class="sub" id="in_band_out" role="status" aria-live="polite"></div>
+        </div>
+        <details style="margin-top:12px"><summary>맥박을 보내는 링·밴드·시계</summary>
+          <p class="sub" style="margin-top:6px">기기 앱에서 헬스 커넥트로 보내기를 켜 두면 「맥박 읽어 오기」로 읽혀요. 각 회사 도움말을 2026-12-30 에 확인했고, 확인하지 못한 것은 그렇게 적었어요. 실제 링·밴드로는 시험하지 못했어요.</p>
+          <ul id="in_wear" style="margin:6px 0 0;padding-left:18px"></ul>
+        </details>
       </div>
       <div id="in_hc" style="display:none;margin-top:14px">
         <div class="sect">안드로이드 헬스에도 남기기 (안드로이드 앱)</div>
@@ -626,6 +635,7 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
 <script src="wristgesture.js"></script>
 <script src="watchsense.js"></script>
 <script src="intake.js"></script>
+<script src="wearables.js"></script>
 <script src="hrline.js"></script>
 <script>
 (function(){
@@ -954,12 +964,14 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
   function iLoad(){ var I = window.Intake; if(!I) return null; try{ return I.clean(JSON.parse(localStorage.getItem(IKEY))); }catch(e){ return I.clean(null); } }
   function iSave(s){ try{ localStorage.setItem(IKEY, JSON.stringify(s)); return true; }catch(e){ return false; } }
   function dayStart(t){ var d = new Date(t); d.setHours(0,0,0,0); return d.getTime(); }
+  function iCanBand(){ var N = window.Native; try{ return !!(window.Wearables && N && typeof N.hrAvailable === "function" && N.hrAvailable()); }catch(e){ return false; } }
   function iCanPulse(){ var N = window.Native; try{ return !!(N && typeof N.requestHealth === "function" && N.healthAvailable()); }catch(e){ return false; } }
   function renderIntake(){
     var I = window.Intake, s = iLoad(); if(!I || !s){ $("in_card").style.display = "none"; return; }
     var now = Date.now(), c = I.counts(s, dayStart(now)), w = I.counts(s, dayStart(now) - 6 * 86400000);
     $("in_today").textContent = "오늘 탄산음료 " + c.soda + "잔 · 단 것 " + c.sugar + "번 (최근 7일 " + w.soda + "잔 · " + w.sugar + "번)";
-    $("in_pulse").style.display = iCanPulse() ? "" : "none";
+    var hc = iCanPulse(), bd = iCanBand();
+    $("in_pulse").style.display = (hc || bd) ? "" : "none"; $("in_hr").style.display = hc ? "" : "none"; $("in_band").style.display = bd ? "" : "none";
     $("in_list").innerHTML = s.items.slice(0, 10).map(function(x){
       var d = new Date(x.t), when = (d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
       return '<li><div class="body">'+esc(I.label(x))+'<div class="meta">'+esc(when)+'</div></div><button class="del" data-id="'+esc(x.id)+'" aria-label="이 기록 지우기">×</button></li>';
@@ -995,6 +1007,33 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
     if(!it){ renderIntake(); return toast(r && (r.error === "no-permission" || r.error === "denied") ? "헬스커넥트에서 심박 읽기를 허용해 주세요" : "최근 6시간에 남은 맥박이 없어요. 시계가 헬스커넥트에 맥박을 남기는지 봐 주세요"); }
     iAdd(it, "맥박 " + it.hr + "회/분을 적었어요");
   };
+  // 블루투스 심박 센서로 1분 재기 (2026-12-30 · 대표님 「링 연결도 넣어주시고 시판 밴드도」) — 안드로이드 앱에서만. 금연노트와 같은 셸 코드(IqosBle.kt 를 심박 서비스로)와 wearables.js
+  (function(){
+    var W = window.Wearables; if(!W) return;
+    var ul = $("in_wear"); if(ul) ul.innerHTML = W.WEAR.map(function(x){ var w = W.what(x); return '<li style="margin-bottom:8px"><div>'+esc(x.name)+' — '+esc(x.app)+'</div><div class="sub">'+esc((w ? w + " " : "") + x.how + ". " + (x.src ? "확인한 곳: " + x.src + "." : "공식 안내를 찾지 못했어요."))+'</div></li>'; }).join("");
+    var xs = [], on = false, t0 = 0, timer = null, SECS = 60;
+    var MSG = { notfound:"15초 동안 심박 센서를 찾지 못했어요. 센서를 차고 켠 뒤 다시 눌러 주세요", off:"휴대폰 블루투스를 켜 주세요", permission:"근처 기기 권한을 허락해야 이을 수 있어요", unsupported:"이 휴대폰은 블루투스 저전력을 쓰지 못해요", scan:"찾기를 시작하지 못했어요", connect:"센서에 잇지 못했어요", service:"이 기기는 표준 블루투스 심박을 내보내지 않아요", notify:"심박 알림을 켜지 못했어요" };
+    function ui(running){ $("in_band_go").style.display = running ? "none" : ""; $("in_band_stop").style.display = running ? "" : "none"; }
+    function finish(save){
+      if(!on) return; on = false; clearTimeout(timer); timer = null; ui(false);
+      try{ window.Native.hrDisconnect(); }catch(e){}
+      var it = save ? window.Intake.fromBand(xs, Date.now()) : null;
+      if(it && iAdd(it, "맥박 " + it.hr + "회/분을 적었어요")) $("in_band_out").textContent = "1분 동안 " + it.hrN + "번 쟀어요.";
+      else if(save) $("in_band_out").textContent = "숫자가 거의 오지 않아 남기지 않았어요. 센서가 피부에 닿았는지 봐 주세요.";
+    }
+    window.__hrNative = function(ev, v){
+      if(!on) return;
+      if(ev === "value"){ var r = W.parseHr(v); if(!r) return;
+        if(r.contact === false){ $("in_band_out").textContent = "센서가 피부에 닿지 않았다고 알려 와요. 이 값은 빼요."; return; }   // 닿지 않은 값은 넣지 않습니다 (금연노트 Codex #157)
+        if(!t0){ t0 = Date.now(); timer = setTimeout(function(){ finish(true); }, SECS * 1000); } xs.push(r.bpm);
+        var m = W.summary(xs); $("in_band_out").textContent = "지금 " + r.bpm + "회/분 · " + m.n + "번 잼 · " + Math.max(0, SECS - Math.round((Date.now() - t0) / 1000)) + "초 남았어요"; }
+      else if(ev === "ready"){ $("in_band_out").textContent = "이었어요. 숫자가 오면 1분을 재요…"; }
+      else if(ev === "link"){ finish(false); $("in_band_out").textContent = "1분이 되기 전에 센서 연결이 끊겨 남기지 않았어요. 다시 눌러 주세요."; }   // 1분을 다 재지 못한 값은 1분 기록으로 남기지 않습니다 (Codex #62)
+      else if(ev === "error"){ on = false; clearTimeout(timer); ui(false); $("in_band_out").textContent = MSG[v] || "잇지 못했어요"; }
+    };
+    $("in_band_go").onclick = function(){ xs = []; t0 = 0; on = true; ui(true); $("in_band_out").textContent = "센서를 찾는 중이에요… (15초)"; try{ window.Native.hrConnect(); }catch(e){ on = false; ui(false); $("in_band_out").textContent = "잇지 못했어요"; } };
+    $("in_band_stop").onclick = function(){ finish(false); $("in_band_out").textContent = "그만 쟀어요. 남기지 않았어요."; };
+  })();
   window.addEventListener("storage", function(e){ if(e.key === IKEY) renderIntake(); if(e.key === HKEY) renderHc(); });
   // ── 안드로이드 헬스(Health Connect) 음주 칸에 남기기 — 안드로이드 앱(셸)에서만, 사람이 켜고 허락한 뒤에만 (대표님 2026-12-25 · 금연노트 AlcoholHealth.kt)
   //    켬/끔만 따로 둔다 (기록 키 nonalcohol.v1 은 그대로). 「마셨어요」로 저장한 그 순간의 기록만 보낸다 — 가져오기·합치기·가상 시계는 보내지 않는다
