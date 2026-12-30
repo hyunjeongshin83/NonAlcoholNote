@@ -743,6 +743,8 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
     if(lost && !inSave) setTimeout(function(){ save(); }, 0);   // 합친 결과를 다시 저장해 두 탭이 같은 기록으로 모이게 한다
     return true;
   }
+  var persistAsked = false;   // 저장 공간이 모자라도 브라우저가 기록을 지우지 않게 지속 저장을 한 번 요청한다(MDN Storage quotas and eviction criteria). 쪽을 열 때는 부르지 않는다
+  function askPersist(){ if(persistAsked) return; persistAsked = true; try{ if(navigator.storage && navigator.storage.persist && navigator.storage.persisted) navigator.storage.persisted().then(function(ok){ if(!ok) return navigator.storage.persist(); }).catch(function(){}); }catch(e){} }
   function save(){
     var pr = lastRaw, po = lastObj, pv = lastRev;
     try{
@@ -750,7 +752,7 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
       if(pullOthers(true)) setTimeout(afterPull, 0);   // 저장하며 다른 탭 기록을 합쳤으면 열린 화면도 새로 그린다
       var rev = newRev(), out = {}; Object.keys(st).forEach(function(k){ out[k] = st[k]; }); out._rev = rev; out._prev = lastRev;
       var s = JSON.stringify(out); localStorage.setItem(KEY, s); lastRaw = s; lastRev = rev; if(lastObj !== null){ lastObj = JSON.parse(JSON.stringify(st)); remember(rev, st); }
-      if(window.NADB) NADB.invalidate(); try{ if(window.Research) window.Research.touch(); }catch(e2){} return true;
+      if(window.NADB) NADB.invalidate(); try{ if(window.Research) window.Research.touch(); }catch(e2){} askPersist(); return true;
     }catch(e){ lastRaw = pr; lastObj = po; lastRev = pv; toast("저장하지 못했어요. 저장 공간을 확인해 주세요"); return false; }   // 쓰기가 실패하면 기준본을 되돌려, 다음 저장이 다른 탭 기록을 다시 합치게 한다
   }
   function baseline(){ lastObj = JSON.parse(JSON.stringify(st)); remember(lastRev, st); }
