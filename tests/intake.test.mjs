@@ -61,3 +61,14 @@ test("음주 측정기 숫자: 적은 그대로(소수 셋째 자리) · 범위 
   assert.equal(I.counts(a.state, 0).breath, 1);
   assert.doesNotMatch(I.label(a.item), /안전|괜찮|운전 가능|정상/);
 });
+
+test("fromBand: 블루투스 심박 센서로 1분 잰 값 → 맥박 기록 (src band · 범위 밖 값은 뺌)", () => {
+  const it = I.fromBand([70, 72, 74, 0, 400], 1798600000000);
+  assert.deepEqual(it, { t: 1798600000000, k: "pulse", hr: 72, hrN: 3, src: "band" });
+  assert.equal(I.fromBand([70], 1), null);
+  const a = I.add(I.clean(null), it, 0.5);
+  assert.equal(a.item.src, "band");
+  assert.match(I.label(a.item), /블루투스 센서로 1분 · 3번 잼/);
+  const old = I.add(I.clean(null), { t: 5, k: "pulse", hr: 60, hrN: 4, src: "weird" }, 0.5).item;
+  assert.equal(old.src, undefined);
+});
