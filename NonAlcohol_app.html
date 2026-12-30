@@ -1023,7 +1023,9 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
     }
     window.__hrNative = function(ev, v){
       if(!on) return;
-      if(ev === "value"){ var r = W.parseHr(v); if(!r) return; if(!t0){ t0 = Date.now(); timer = setTimeout(function(){ finish(true); }, SECS * 1000); } xs.push(r.bpm);
+      if(ev === "value"){ var r = W.parseHr(v); if(!r) return;
+        if(r.contact === false){ $("in_band_out").textContent = "센서가 피부에 닿지 않았다고 알려 와요. 이 값은 빼요."; return; }   // 닿지 않은 값은 넣지 않습니다 (금연노트 Codex #157)
+        if(!t0){ t0 = Date.now(); timer = setTimeout(function(){ finish(true); }, SECS * 1000); } xs.push(r.bpm);
         var m = W.summary(xs); $("in_band_out").textContent = "지금 " + r.bpm + "회/분 · " + m.n + "번 잼 · " + Math.max(0, SECS - Math.round((Date.now() - t0) / 1000)) + "초 남았어요"; }
       else if(ev === "ready"){ $("in_band_out").textContent = "이었어요. 숫자가 오면 1분을 재요…"; }
       else if(ev === "link"){ finish(xs.length >= 2); }
