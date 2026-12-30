@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 글꼴 CSS 는 첫 그림을 막지 않게 나중에 입힘(media=print → 다 받으면 all). 처음엔 기기 글꼴로 그리고, 줄 높이를 숫자로 정해 두어 바뀌어도 밀리지 않음. 같은 조건(휴대폰·CPU 4배·느린 4G)에서 세 번씩 잰 실험: tools/lab · 2026-12-26 -->
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css" media="print" onload="this.media='all'">
@@ -419,6 +420,18 @@ html.big body{zoom:1.18;}
         <div class="sect">맥박 (안드로이드 앱)</div>
         <p class="sub" style="margin-top:0">시계가 휴대폰 헬스커넥트에 남긴 맥박(있으면 심박 변이도)을 읽어 와요. 숫자만 남기고, 좋다·나쁘다를 말하지 않아요.</p>
         <button class="btn ghost" id="in_hr" type="button">맥박 읽어 오기</button>
+        <div id="in_band" style="display:none;margin-top:12px">
+          <p class="sub" style="margin-top:0">가슴 벨트·팔 밴드처럼 표준 블루투스 심박을 내보내는 센서를 차고 켠 뒤 누르면, 1분 동안 재서 평균을 맥박 기록으로 남겨요. 실제 센서로는 아직 시험하지 못했어요.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="in_band_go" type="button">블루투스 심박 센서로 1분 재기</button><button class="btn ghost" id="in_band_stop" type="button" style="display:none">그만 재기</button></div>
+          <div class="sub" id="in_band_out" role="status" aria-live="polite"></div>
+        </div>
+        <details style="margin-top:12px"><summary>맥박을 보내는 링·밴드·시계</summary>
+          <p class="sub" style="margin-top:6px">기기 앱에서 헬스 커넥트로 보내기를 켜 두면 「맥박 읽어 오기」로 읽혀요. 각 회사 도움말을 2026-12-30 에 확인했고, 확인하지 못한 것은 그렇게 적었어요. 실제 링·밴드로는 시험하지 못했어요.</p>
+          <ul id="in_wear" style="margin:6px 0 0;padding-left:18px"></ul>
+          <div id="in_ev"></div>
+          <div class="sub" style="margin-top:10px"><b>시계와 링을 함께 찰 때</b> — 값마다 어느 기기 것을 쓸지 공개 연구에 따라 정해요. 근거가 없는 값은 고르지 않고 모두 보여 드려요. 계산은 이 폰 안에서만 하고 저장하지 않아요. 실제 시계·링 두 개로는 시험하지 못했어요.</div>
+          <div id="dw_box"></div>
+        </details>
       </div>
       <div id="in_hc" style="display:none;margin-top:14px">
         <div class="sect">안드로이드 헬스에도 남기기 (안드로이드 앱)</div>
@@ -591,6 +604,7 @@ html.big body{zoom:1.18;}
     <div class="card full" id="p_watch_card" style="display:none"><div class="sect">시계가 물어본 것</div><p class="sub" id="p_watch" style="margin-top:0"></p></div>
     <div class="card"><div class="sect">어떤 상황에서 당겼나요</div><ol class="rank" id="p_trig"></ol></div>
     <div class="card"><div class="sect">그때 기분은요</div><ol class="rank" id="p_mood"></ol></div>
+    <div class="card full" id="vr_card"></div>
     <div class="card full">
       <div class="row2">
         <button class="btn" id="p_csv">요약 내보내기 (CSV)</button>
@@ -633,6 +647,9 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
 <script src="wristgesture.js"></script>
 <script src="watchsense.js"></script>
 <script src="intake.js"></script>
+<script src="wearables.js"></script>
+<script src="visitreport.js"></script>
+<script src="dualwear.js"></script>
 <script src="hrline.js"></script>
 <script>
 (function(){
@@ -750,6 +767,8 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
     if(lost && !inSave) setTimeout(function(){ save(); }, 0);   // 합친 결과를 다시 저장해 두 탭이 같은 기록으로 모이게 한다
     return true;
   }
+  var persistAsked = false;   // 저장 공간이 모자라도 브라우저가 기록을 지우지 않게 지속 저장을 한 번 요청한다(MDN Storage quotas and eviction criteria). 쪽을 열 때는 부르지 않는다
+  function askPersist(){ if(persistAsked) return; persistAsked = true; try{ if(navigator.storage && navigator.storage.persist && navigator.storage.persisted) navigator.storage.persisted().then(function(ok){ if(!ok) return navigator.storage.persist(); }).catch(function(){}); }catch(e){} }
   function save(){
     var pr = lastRaw, po = lastObj, pv = lastRev;
     try{
@@ -757,7 +776,7 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
       if(pullOthers(true)) setTimeout(afterPull, 0);   // 저장하며 다른 탭 기록을 합쳤으면 열린 화면도 새로 그린다
       var rev = newRev(), out = {}; Object.keys(st).forEach(function(k){ out[k] = st[k]; }); out._rev = rev; out._prev = lastRev;
       var s = JSON.stringify(out); localStorage.setItem(KEY, s); lastRaw = s; lastRev = rev; if(lastObj !== null){ lastObj = JSON.parse(JSON.stringify(st)); remember(rev, st); }
-      if(window.NADB) NADB.invalidate(); try{ if(window.Research) window.Research.touch(); }catch(e2){} return true;
+      if(window.NADB) NADB.invalidate(); try{ if(window.Research) window.Research.touch(); }catch(e2){} askPersist(); return true;
     }catch(e){ lastRaw = pr; lastObj = po; lastRev = pv; toast("저장하지 못했어요. 저장 공간을 확인해 주세요"); return false; }   // 쓰기가 실패하면 기준본을 되돌려, 다음 저장이 다른 탭 기록을 다시 합치게 한다
   }
   function baseline(){ lastObj = JSON.parse(JSON.stringify(st)); remember(lastRev, st); }
@@ -978,6 +997,8 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
   };
   $("l_undo_b").onclick = function(){
     var r = undoDel; if(!r) return;
+    var rk = itemKey(r);
+    if(st.logs.some(function(x){ return itemKey(x) === rk; })){ undoDel = null; renderLogs(); undoShow(); toast("이미 되돌려진 기록이에요"); return; }   // 다른 탭이 먼저 되돌려 이미 받아 왔으면 두 번 넣지 않는다
     var ix = 0; while(ix < st.logs.length && st.logs[ix].t > r.t) ix++;
     st.logs.splice(ix, 0, r);
     if(!save()){ var k = st.logs.indexOf(r); if(k >= 0) st.logs.splice(k, 1); return; }
@@ -990,12 +1011,14 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
   function iLoad(){ var I = window.Intake; if(!I) return null; try{ return I.clean(JSON.parse(localStorage.getItem(IKEY))); }catch(e){ return I.clean(null); } }
   function iSave(s){ try{ localStorage.setItem(IKEY, JSON.stringify(s)); return true; }catch(e){ return false; } }
   function dayStart(t){ var d = new Date(t); d.setHours(0,0,0,0); return d.getTime(); }
+  function iCanBand(){ var N = window.Native; try{ return !!(window.Wearables && N && typeof N.hrAvailable === "function" && N.hrAvailable()); }catch(e){ return false; } }
   function iCanPulse(){ var N = window.Native; try{ return !!(N && typeof N.requestHealth === "function" && N.healthAvailable()); }catch(e){ return false; } }
   function renderIntake(){
     var I = window.Intake, s = iLoad(); if(!I || !s){ $("in_card").style.display = "none"; return; }
     var now = Date.now(), c = I.counts(s, dayStart(now)), w = I.counts(s, dayStart(now) - 6 * 86400000);
     $("in_today").textContent = "오늘 탄산음료 " + c.soda + "잔 · 단 것 " + c.sugar + "번 (최근 7일 " + w.soda + "잔 · " + w.sugar + "번)";
-    $("in_pulse").style.display = iCanPulse() ? "" : "none";
+    var hc = iCanPulse(), bd = iCanBand();
+    $("in_pulse").style.display = (hc || bd) ? "" : "none"; $("in_hr").style.display = hc ? "" : "none"; $("in_band").style.display = bd ? "" : "none";
     $("in_list").innerHTML = s.items.slice(0, 10).map(function(x){
       var d = new Date(x.t), when = (d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
       return '<li><div class="body">'+esc(I.label(x))+'<div class="meta">'+esc(when)+'</div></div><button class="del" data-id="'+esc(x.id)+'" aria-label="이 기록 지우기">×</button></li>';
@@ -1031,6 +1054,35 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
     if(!it){ renderIntake(); return toast(r && (r.error === "no-permission" || r.error === "denied") ? "헬스커넥트에서 심박 읽기를 허용해 주세요" : "최근 6시간에 남은 맥박이 없어요. 시계가 헬스커넥트에 맥박을 남기는지 봐 주세요"); }
     iAdd(it, "맥박 " + it.hr + "회/분을 적었어요");
   };
+  // 블루투스 심박 센서로 1분 재기 (2026-12-30 · 대표님 「링 연결도 넣어주시고 시판 밴드도」) — 안드로이드 앱에서만. 금연노트와 같은 셸 코드(IqosBle.kt 를 심박 서비스로)와 wearables.js
+  (function(){
+    var W = window.Wearables; if(!W) return;
+    if(window.DualWear && $("dw_box")) window.DualWear.mount($("dw_box"), { toast: toast });   // 시계+링 함께 찰 때 (dualwear.js · 금연노트와 같은 파일 · 2026-12-30)
+    if($("in_ev") && typeof W.evidenceHtml === "function") $("in_ev").innerHTML = W.evidenceHtml();   // 공개 연구 세 줄과 출처 (대표님 확인 2026-12-30)
+    var ul = $("in_wear"); if(ul) ul.innerHTML = W.WEAR.map(function(x){ var w = W.what(x); return '<li style="margin-bottom:8px"><div>'+esc(x.name)+' — '+esc(x.app)+'</div><div class="sub">'+esc((w ? w + " " : "") + x.how + ". " + (x.src ? "확인한 곳: " + x.src + "." : "공식 안내를 찾지 못했어요."))+'</div></li>'; }).join("");
+    var xs = [], on = false, t0 = 0, timer = null, SECS = 60;
+    var MSG = { notfound:"15초 동안 심박 센서를 찾지 못했어요. 센서를 차고 켠 뒤 다시 눌러 주세요", off:"휴대폰 블루투스를 켜 주세요", permission:"근처 기기 권한을 허락해야 이을 수 있어요", unsupported:"이 휴대폰은 블루투스 저전력을 쓰지 못해요", scan:"찾기를 시작하지 못했어요", connect:"센서에 잇지 못했어요", service:"이 기기는 표준 블루투스 심박을 내보내지 않아요", notify:"심박 알림을 켜지 못했어요" };
+    function ui(running){ $("in_band_go").style.display = running ? "none" : ""; $("in_band_stop").style.display = running ? "" : "none"; }
+    function finish(save){
+      if(!on) return; on = false; clearTimeout(timer); timer = null; ui(false);
+      try{ window.Native.hrDisconnect(); }catch(e){}
+      var it = save ? window.Intake.fromBand(xs, Date.now()) : null;
+      if(it && iAdd(it, "맥박 " + it.hr + "회/분을 적었어요")) $("in_band_out").textContent = "1분 동안 " + it.hrN + "번 쟀어요.";
+      else if(save) $("in_band_out").textContent = "숫자가 거의 오지 않아 남기지 않았어요. 센서가 피부에 닿았는지 봐 주세요.";
+    }
+    window.__hrNative = function(ev, v){
+      if(!on) return;
+      if(ev === "value"){ var r = W.parseHr(v); if(!r) return;
+        if(r.contact === false){ $("in_band_out").textContent = "센서가 피부에 닿지 않았다고 알려 와요. 이 값은 빼요."; return; }   // 닿지 않은 값은 넣지 않습니다 (금연노트 Codex #157)
+        if(!t0){ t0 = Date.now(); timer = setTimeout(function(){ finish(true); }, SECS * 1000); } xs.push(r.bpm);
+        var m = W.summary(xs); $("in_band_out").textContent = "지금 " + r.bpm + "회/분 · " + m.n + "번 잼 · " + Math.max(0, SECS - Math.round((Date.now() - t0) / 1000)) + "초 남았어요"; }
+      else if(ev === "ready"){ $("in_band_out").textContent = "이었어요. 숫자가 오면 1분을 재요…"; }
+      else if(ev === "link"){ finish(false); $("in_band_out").textContent = "1분이 되기 전에 센서 연결이 끊겨 남기지 않았어요. 다시 눌러 주세요."; }   // 1분을 다 재지 못한 값은 1분 기록으로 남기지 않습니다 (Codex #62)
+      else if(ev === "error"){ on = false; clearTimeout(timer); ui(false); $("in_band_out").textContent = MSG[v] || "잇지 못했어요"; }
+    };
+    $("in_band_go").onclick = function(){ xs = []; t0 = 0; on = true; ui(true); $("in_band_out").textContent = "센서를 찾는 중이에요… (15초)"; try{ window.Native.hrConnect(); }catch(e){ on = false; ui(false); $("in_band_out").textContent = "잇지 못했어요"; } };
+    $("in_band_stop").onclick = function(){ finish(false); $("in_band_out").textContent = "그만 쟀어요. 남기지 않았어요."; };
+  })();
   window.addEventListener("storage", function(e){ if(e.key === IKEY) renderIntake(); if(e.key === HKEY) renderHc(); });
   // ── 안드로이드 헬스(Health Connect) 음주 칸에 남기기 — 안드로이드 앱(셸)에서만, 사람이 켜고 허락한 뒤에만 (대표님 2026-12-25 · 금연노트 AlcoholHealth.kt)
   //    켬/끔만 따로 둔다 (기록 키 nonalcohol.v1 은 그대로). 「마셨어요」로 저장한 그 순간의 기록만 보낸다 — 가져오기·합치기·가상 시계는 보내지 않는다
@@ -1482,6 +1534,24 @@ try{ if(!/[?&](tab|sos|use|nf)=/.test(location.search)){ var s0 = null; try{ s0 
   };
   $("p_bak").onclick = function(){ $("x_out").click(); };
   if(window.Native){ $("p_csv").parentNode.style.display = "none"; $("x_out").style.display = "none"; $("p_note").textContent = "이 화면을 상담 때 그대로 보여 주세요. 파일로 내보내기는 웹(브라우저)에서 할 수 있어요. 이 앱은 기록 도구이며 진단·판정을 하지 않아요."; }
+  // 진료·약국 상담용 요약 (visitreport.js · 금연노트와 같은 파일 · 대표님 요청 2026-12-30) — 이 기기 안에서 만들고 적은 글은 저장하지 않는다. 누를 때만 인쇄·파일·공유 창
+  (function(){
+    var V = window.VisitReport; if(!V || !$("vr_card")) { if($("vr_card")) $("vr_card").style.display = "none"; return; }
+    function samples(){ var s = iLoad(), out = []; if(!s) return out;
+      s.items.forEach(function(x){ if(x.k !== "pulse") return; var band = x.src === "band", src = band ? "블루투스 심박 센서 (1분)" : "헬스 커넥트";
+        out.push({t:x.t, k: band ? "pulse" : "hr", v:x.hr, src:src}); if(typeof x.rest === "number") out.push({t:x.t, k:"rest", v:x.rest, src:src}); if(typeof x.hrv === "number") out.push({t:x.t, k:"hrv", v:x.hrv, src:src}); });
+      return out; }
+    function self(){ var p = proSummary(), rows = p.rows(), from = Date.now() - 30*864e5, s = iLoad(), it = s ? s.items.filter(function(x){ return x.t >= from; }) : [];
+      var out = [["기록 기간 (앱에 적은 전체 기록)", p.days + "일"], ["마시고 싶었던 순간", p.urge + "건"], ["마신 기록", rows.filter(function(r){ return r.kind === "마심"; }).length + "건"], ["술 없는 날 (같은 기간)", p.dry + "일"]];
+      if(p.avgCr != null) out.push(["평균 갈망 (0~10, 본인이 고른 점수)", String(p.avgCr)]);
+      out.push(["최근 7일 마신 순수 알코올 (대략)", p.unk7 ? (p.g7 ? p.g7 + "g 이상 (종류를 적지 않은 " + p.unk7 + "건 빠짐)" : "알 수 없음") : p.g7 + "g"]);
+      var soda = it.filter(function(x){ return x.k === "soda"; }).length, sugar = it.filter(function(x){ return x.k === "sugar"; }).length, br = it.filter(function(x){ return x.k === "breath"; }).map(function(x){ return x.bac; });
+      if(soda || sugar) out.push(["최근 30일 적은 탄산음료 · 단 것", "탄산음료 " + soda + "번 · 단 것 " + sugar + "번"]);
+      if(br.length) out.push(["최근 30일 옮겨 적은 음주 측정기 숫자", br.length + "번 · " + Math.min.apply(null, br) + "~" + Math.max.apply(null, br) + " % (측정기 화면을 적은 그대로)"]);
+      var ws = wLoad(), wk = ws && window.WatchSense && window.WatchSense.stats(ws); if(wk && wk.asked) out.push(["시계가 손 움직임을 보고 물은 횟수", wk.asked + "번 (그렇다 " + wk.yes + " · 아니다 " + wk.no + " · 답 없음 " + wk.open + ") · 판정 아님"]);
+      return out; }
+    V.mount({ el: $("vr_card"), app: "금주노트", file: "금주노트", samples: samples, self: self, toast: toast });
+  })();
   var proFrom = null;
   $("p_back").onclick = function(){ show(proFrom || (st.start ? "help" : "start")); };
   Array.prototype.forEach.call(document.querySelectorAll("[data-go]"), function(a){ a.addEventListener("click", function(e){ e.preventDefault(); var on = document.querySelector(".view.on"); proFrom = on ? on.id.slice(2) : null; show(a.dataset.go); }); });
