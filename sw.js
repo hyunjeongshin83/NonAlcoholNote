@@ -13,7 +13,7 @@ self.addEventListener("fetch",e=>{
     return;
   }
   // 연구 저장 코드(research.js): 네트워크 우선 + 매번 서버에 최신 여부 확인, 오프라인일 때만 캐시 (캐시 우선이면 옛 코드가 새 화면과 섞임).
-  if(/\/(research|wristgesture|watchsense|intake|wearables|visitreport|dualwear)\.js$/.test(u.pathname)){
+  if(/\/(closed|research|wristgesture|watchsense|intake|wearables|visitreport|dualwear)\.js$/.test(u.pathname)){
     e.respondWith(fetch(req,{cache:"no-cache"}).then(r=>{ if(!r.ok) return own(req).then(h=>h||r); const c=r.clone();caches.open(CACHE).then(x=>x.put(req,c)).catch(()=>{});return r;}).catch(()=>own(req)));   // 오류 응답(404·500)은 캐시에 넣지 않고 좋은 사본을 쓴다
     return;
   }
